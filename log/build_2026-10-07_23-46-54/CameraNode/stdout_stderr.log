@@ -1,0 +1,19 @@
+/home/bxnchxchi/.local/lib/python3.10/site-packages/setuptools/_distutils/dist.py:289: UserWarning: Unknown distribution option: 'tests_require'
+  warnings.warn(msg)
+running develop
+running egg_info
+writing CameraNode.egg-info/PKG-INFO
+writing dependency_links to CameraNode.egg-info/dependency_links.txt
+writing entry points to CameraNode.egg-info/entry_points.txt
+writing requirements to CameraNode.egg-info/requires.txt
+writing top-level names to CameraNode.egg-info/top_level.txt
+reading manifest file 'CameraNode.egg-info/SOURCES.txt'
+writing manifest file 'CameraNode.egg-info/SOURCES.txt'
+running build_ext
+Creating /home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/lib/python3.10/site-packages/CameraNode.egg-link (link to .)
+Installing realsense_viewer script to /home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/lib/CameraNode
+
+Installed /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode
+running symlink_data
+symbolically linking /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/resource/CameraNode -> /home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/share/ament_index/resource_index/packages
+symbolically linking /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/package.xml -> /home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/share/CameraNode

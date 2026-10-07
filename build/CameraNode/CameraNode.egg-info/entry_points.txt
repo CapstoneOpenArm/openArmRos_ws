@@ -1,0 +1,2 @@
+[console_scripts]
+realsense_viewer = CameraNode.realsense_viewer_node:main

@@ -1,0 +1,30 @@
+[0.741s] Invoking command in '/home/bxnchxchi/4sem1/openArmRos_ws/src/CameraNode': PYTHONPATH=/home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/CameraNode build --build-base /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/build install --record /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/install.log --single-version-externally-managed install_data
+[0.911s] /home/bxnchxchi/.local/lib/python3.10/site-packages/setuptools/_distutils/dist.py:289: UserWarning: Unknown distribution option: 'tests_require'
+[0.911s]   warnings.warn(msg)
+[1.029s] running egg_info
+[1.055s] writing ../../build/CameraNode/CameraNode.egg-info/PKG-INFO
+[1.055s] writing dependency_links to ../../build/CameraNode/CameraNode.egg-info/dependency_links.txt
+[1.056s] writing entry points to ../../build/CameraNode/CameraNode.egg-info/entry_points.txt
+[1.056s] writing requirements to ../../build/CameraNode/CameraNode.egg-info/requires.txt
+[1.056s] writing top-level names to ../../build/CameraNode/CameraNode.egg-info/top_level.txt
+[1.095s] reading manifest file '../../build/CameraNode/CameraNode.egg-info/SOURCES.txt'
+[1.097s] writing manifest file '../../build/CameraNode/CameraNode.egg-info/SOURCES.txt'
+[1.097s] running build
+[1.097s] running build_py
+[1.097s] copying CameraNode/realsense_viewer_node.py -> /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/build/lib/CameraNode
+[1.098s] copying CameraNode/__init__.py -> /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/build/lib/CameraNode
+[1.098s] copying CameraNode/testCam2.py -> /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/build/lib/CameraNode
+[1.098s] running install
+[1.103s] running install_lib
+[1.120s] copying /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/build/lib/CameraNode/realsense_viewer_node.py -> /home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/lib/python3.10/site-packages/CameraNode
+[1.120s] byte-compiling /home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/lib/python3.10/site-packages/CameraNode/realsense_viewer_node.py to realsense_viewer_node.cpython-310.pyc
+[1.122s] running install_data
+[1.122s] copying resource/CameraNode -> /home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/share/ament_index/resource_index/packages
+[1.122s] copying package.xml -> /home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/share/CameraNode
+[1.122s] running install_egg_info
+[1.146s] removing '/home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/lib/python3.10/site-packages/CameraNode-0.0.0-py3.10.egg-info' (and everything under it)
+[1.146s] Copying ../../build/CameraNode/CameraNode.egg-info to /home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/lib/python3.10/site-packages/CameraNode-0.0.0-py3.10.egg-info
+[1.147s] running install_scripts
+[1.295s] Installing realsense_viewer script to /home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/lib/CameraNode
+[1.295s] writing list of installed files to '/home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/install.log'
+[1.318s] Invoked command in '/home/bxnchxchi/4sem1/openArmRos_ws/src/CameraNode' returned '0': PYTHONPATH=/home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/bxnchxchi/4sem1/openArmRos_ws/install/CameraNode/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/CameraNode build --build-base /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/build install --record /home/bxnchxchi/4sem1/openArmRos_ws/build/CameraNode/install.log --single-version-externally-managed install_data
