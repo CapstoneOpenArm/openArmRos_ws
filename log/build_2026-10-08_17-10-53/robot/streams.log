@@ -1,0 +1,31 @@
+[1.006s] Invoking command in '/home/bxnchxchi/4sem1/openArmRos_ws/src/robot': PS1=\[\e]0;\u@\h: \w\a\]${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ PYTHONPATH=/home/bxnchxchi/4sem1/openArmRos_ws/build/robot/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/bxnchxchi/4sem1/openArmRos_ws/install/robot/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/robot build --build-base /home/bxnchxchi/4sem1/openArmRos_ws/build/robot/build install --record /home/bxnchxchi/4sem1/openArmRos_ws/build/robot/install.log --install-scripts $base/lib/robot --single-version-externally-managed install_data
+[1.274s] running egg_info
+[1.292s] creating ../../build/robot/robot.egg-info
+[1.292s] writing ../../build/robot/robot.egg-info/PKG-INFO
+[1.292s] writing dependency_links to ../../build/robot/robot.egg-info/dependency_links.txt
+[1.292s] writing requirements to ../../build/robot/robot.egg-info/requires.txt
+[1.293s] writing top-level names to ../../build/robot/robot.egg-info/top_level.txt
+[1.293s] writing manifest file '../../build/robot/robot.egg-info/SOURCES.txt'
+[1.329s] reading manifest file '../../build/robot/robot.egg-info/SOURCES.txt'
+[1.330s] writing manifest file '../../build/robot/robot.egg-info/SOURCES.txt'
+[1.330s] running build
+[1.331s] running build_py
+[1.331s] creating /home/bxnchxchi/4sem1/openArmRos_ws/build/robot/build/lib/robot
+[1.331s] copying robot/robot.py -> /home/bxnchxchi/4sem1/openArmRos_ws/build/robot/build/lib/robot
+[1.331s] copying robot/__init__.py -> /home/bxnchxchi/4sem1/openArmRos_ws/build/robot/build/lib/robot
+[1.331s] running install
+[1.335s] running install_lib
+[1.356s] creating /home/bxnchxchi/4sem1/openArmRos_ws/install/robot/lib/python3.10/site-packages/robot
+[1.356s] copying /home/bxnchxchi/4sem1/openArmRos_ws/build/robot/build/lib/robot/robot.py -> /home/bxnchxchi/4sem1/openArmRos_ws/install/robot/lib/python3.10/site-packages/robot
+[1.357s] copying /home/bxnchxchi/4sem1/openArmRos_ws/build/robot/build/lib/robot/__init__.py -> /home/bxnchxchi/4sem1/openArmRos_ws/install/robot/lib/python3.10/site-packages/robot
+[1.357s] byte-compiling /home/bxnchxchi/4sem1/openArmRos_ws/install/robot/lib/python3.10/site-packages/robot/robot.py to robot.cpython-310.pyc
+[1.357s] byte-compiling /home/bxnchxchi/4sem1/openArmRos_ws/install/robot/lib/python3.10/site-packages/robot/__init__.py to __init__.cpython-310.pyc
+[1.357s] running install_data
+[1.357s] creating /home/bxnchxchi/4sem1/openArmRos_ws/install/robot/share/ament_index/resource_index/packages
+[1.358s] copying resource/robot -> /home/bxnchxchi/4sem1/openArmRos_ws/install/robot/share/ament_index/resource_index/packages
+[1.358s] copying package.xml -> /home/bxnchxchi/4sem1/openArmRos_ws/install/robot/share/robot
+[1.360s] running install_egg_info
+[1.384s] Copying ../../build/robot/robot.egg-info to /home/bxnchxchi/4sem1/openArmRos_ws/install/robot/lib/python3.10/site-packages/robot-0.0.0-py3.10.egg-info
+[1.385s] running install_scripts
+[1.567s] writing list of installed files to '/home/bxnchxchi/4sem1/openArmRos_ws/build/robot/install.log'
+[1.594s] Invoked command in '/home/bxnchxchi/4sem1/openArmRos_ws/src/robot' returned '0': PS1=\[\e]0;\u@\h: \w\a\]${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ PYTHONPATH=/home/bxnchxchi/4sem1/openArmRos_ws/build/robot/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/bxnchxchi/4sem1/openArmRos_ws/install/robot/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/robot build --build-base /home/bxnchxchi/4sem1/openArmRos_ws/build/robot/build install --record /home/bxnchxchi/4sem1/openArmRos_ws/build/robot/install.log --install-scripts $base/lib/robot --single-version-externally-managed install_data

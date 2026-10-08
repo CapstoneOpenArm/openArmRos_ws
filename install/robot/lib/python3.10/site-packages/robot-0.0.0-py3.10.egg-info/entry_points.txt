@@ -1,0 +1,2 @@
+[console_scripts]
+go_to_pose = robot.go_to_pose:main

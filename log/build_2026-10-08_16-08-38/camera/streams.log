@@ -1,0 +1,21 @@
+[1.007s] Invoking command in '/home/bxnchxchi/4sem1/openArmRos_ws/build/camera': PYTHONPATH=/home/bxnchxchi/4sem1/openArmRos_ws/build/camera/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build --no-deps symlink_data --force
+[1.150s] /home/bxnchxchi/.local/lib/python3.10/site-packages/setuptools/_distutils/dist.py:289: UserWarning: Unknown distribution option: 'tests_require'
+[1.150s]   warnings.warn(msg)
+[1.328s] running develop
+[1.558s] running egg_info
+[1.575s] writing camera.egg-info/PKG-INFO
+[1.575s] writing dependency_links to camera.egg-info/dependency_links.txt
+[1.575s] writing entry points to camera.egg-info/entry_points.txt
+[1.576s] writing requirements to camera.egg-info/requires.txt
+[1.576s] writing top-level names to camera.egg-info/top_level.txt
+[1.611s] reading manifest file 'camera.egg-info/SOURCES.txt'
+[1.612s] writing manifest file 'camera.egg-info/SOURCES.txt'
+[1.638s] running build_ext
+[1.638s] Creating /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages/camera.egg-link (link to .)
+[1.638s] Installing realsense_viewer script to /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/camera
+[1.638s] 
+[1.639s] Installed /home/bxnchxchi/4sem1/openArmRos_ws/build/camera
+[1.639s] running symlink_data
+[1.639s] symbolically linking /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/resource/camera -> /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/share/ament_index/resource_index/packages
+[1.639s] symbolically linking /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/package.xml -> /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/share/camera
+[1.666s] Invoked command in '/home/bxnchxchi/4sem1/openArmRos_ws/build/camera' returned '0': PYTHONPATH=/home/bxnchxchi/4sem1/openArmRos_ws/build/camera/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build --no-deps symlink_data --force

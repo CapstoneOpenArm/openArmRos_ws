@@ -1,0 +1,40 @@
+[1.040s] Invoking command in '/home/bxnchxchi/4sem1/openArmRos_ws/build/camera': PS1=\[\e]0;\u@\h: \w\a\]${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ PYTHONPATH=/home/bxnchxchi/4sem1/openArmRos_ws/build/camera/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --uninstall --editable --build-directory /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build
+[1.189s] /home/bxnchxchi/.local/lib/python3.10/site-packages/setuptools/_distutils/dist.py:289: UserWarning: Unknown distribution option: 'tests_require'
+[1.189s]   warnings.warn(msg)
+[1.360s] running develop
+[1.605s] Removing /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages/camera.egg-link (link to .)
+[1.640s] Invoked command in '/home/bxnchxchi/4sem1/openArmRos_ws/build/camera' returned '0': PS1=\[\e]0;\u@\h: \w\a\]${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ PYTHONPATH=/home/bxnchxchi/4sem1/openArmRos_ws/build/camera/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --uninstall --editable --build-directory /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build
+[1.641s] Invoking command in '/home/bxnchxchi/4sem1/openArmRos_ws/src/camera': PS1=\[\e]0;\u@\h: \w\a\]${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ PYTHONPATH=/home/bxnchxchi/4sem1/openArmRos_ws/build/camera/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/camera build --build-base /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build install --record /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/install.log --install-scripts $base/lib/camera --single-version-externally-managed install_data --force
+[1.796s] /home/bxnchxchi/.local/lib/python3.10/site-packages/setuptools/_distutils/dist.py:289: UserWarning: Unknown distribution option: 'tests_require'
+[1.797s]   warnings.warn(msg)
+[1.924s] running egg_info
+[1.942s] writing ../../build/camera/camera.egg-info/PKG-INFO
+[1.942s] writing dependency_links to ../../build/camera/camera.egg-info/dependency_links.txt
+[1.942s] writing entry points to ../../build/camera/camera.egg-info/entry_points.txt
+[1.942s] writing requirements to ../../build/camera/camera.egg-info/requires.txt
+[1.942s] writing top-level names to ../../build/camera/camera.egg-info/top_level.txt
+[1.979s] reading manifest file '../../build/camera/camera.egg-info/SOURCES.txt'
+[1.980s] writing manifest file '../../build/camera/camera.egg-info/SOURCES.txt'
+[1.980s] running build
+[1.980s] running build_py
+[1.980s] copying camera/realsense_viewer_node.py -> /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build/lib/camera
+[1.980s] copying camera/__init__.py -> /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build/lib/camera
+[1.981s] copying camera/computer_vision_node.py -> /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build/lib/camera
+[1.981s] running install
+[1.985s] running install_lib
+[2.002s] creating /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages/camera
+[2.002s] copying /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build/lib/camera/realsense_viewer_node.py -> /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages/camera
+[2.003s] copying /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build/lib/camera/__init__.py -> /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages/camera
+[2.003s] copying /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build/lib/camera/computer_vision_node.py -> /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages/camera
+[2.003s] byte-compiling /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages/camera/realsense_viewer_node.py to realsense_viewer_node.cpython-310.pyc
+[2.004s] byte-compiling /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages/camera/__init__.py to __init__.cpython-310.pyc
+[2.004s] byte-compiling /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages/camera/computer_vision_node.py to computer_vision_node.cpython-310.pyc
+[2.004s] running install_data
+[2.004s] copying resource/camera -> /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/share/ament_index/resource_index/packages
+[2.005s] copying package.xml -> /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/share/camera
+[2.005s] running install_egg_info
+[2.023s] Copying ../../build/camera/camera.egg-info to /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages/camera-0.0.0-py3.10.egg-info
+[2.024s] running install_scripts
+[2.167s] Installing realsense_viewer script to /home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/camera
+[2.167s] writing list of installed files to '/home/bxnchxchi/4sem1/openArmRos_ws/build/camera/install.log'
+[2.195s] Invoked command in '/home/bxnchxchi/4sem1/openArmRos_ws/src/camera' returned '0': PS1=\[\e]0;\u@\h: \w\a\]${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ PYTHONPATH=/home/bxnchxchi/4sem1/openArmRos_ws/build/camera/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/bxnchxchi/4sem1/openArmRos_ws/install/camera/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/camera build --build-base /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/build install --record /home/bxnchxchi/4sem1/openArmRos_ws/build/camera/install.log --install-scripts $base/lib/camera --single-version-externally-managed install_data --force
