@@ -108,31 +108,34 @@ stop free-drive (releasing UR arm free button)
 ros2 service call /hardware/enable std_srvs/srv/SetBool "{data: true}"
 ```
 
-**Zero position**
+**topic to all joints**
 
-Right arm home
+Right arm command + position
 ```bash
-ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], position: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}"
+ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], position: 
 ```
 
-Left arm home
+Left arm command + position
 ```bash
-ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_left_joint1, openarm_left_joint2, openarm_left_joint3, openarm_left_joint4, openarm_left_joint5, openarm_left_joint6, openarm_left_joint7, openarm_left_gripper], position: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}"
+ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_left_joint1, openarm_left_joint2, openarm_left_joint3, openarm_left_joint4, openarm_left_joint5, openarm_left_joint6, openarm_left_joint7, openarm_left_gripper], position: 
 ```
+**position**
 
-
-right hand for tray -> [0.142, 0.798, -0.345, 1.293, -0.754, -0.183, 1.392, 0.0]}"
-left hand for tray -> [-0.142, -0.798, 0.345, 1.293, 0.754, 0.183, -1.392, 0.0]}"
-
-**Home**
-
-Right arm in the bent "ready" pose (joint2 at 30°, joint4 at 80°), gripper horizontal open:
-
-
+* zero
 ```bash
-ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, \
-openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], \
-position: [0.0, 0.524, 0.0, 1.396, -1.0, 0.0, 0.0, 1.0]}"
+[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}"
+```
+* right hand for tray
+```bash
+[0.142, 0.798, -0.345, 1.293, -0.754, -0.183, 1.392, 0.0]}"
+```
+* left hand for tray
+```bash
+[-0.142, -0.798, 0.345, 1.293, 0.754, 0.183, -1.392, 0.0]}"
+```
+* Home
+```bash
+[0.0, 0.524, 0.0, 1.396, -1.0, 0.0, 0.0, 1.0]}"
 ```
 
 **Gripper Open&Close**
@@ -156,6 +159,86 @@ _TBD_
   - `/target_detected` (hold → target)
   - `/arrive`
 
+**pseudo code**
+```bash
+get key
+if key = r/l/b: 
+  state = 'freedrive'
+if key = space: 
+  if state not= 'emerge'
+    prev state = state
+  state = 'emerge'
+get target-found
+switch state
+  case 'home'
+    up = not done
+    if not reach over-table pos
+      publish move upward
+    else:
+      up = done
+    if not home & up = done
+      publish move to home
+    else
+      state = 'hold'
+      publish none
+
+  case 'hold'
+    publish none
+    if target-found && not grabbed
+      state = 'target found'
+    
+  case 'freedrive'
+    if freestate = none
+      freestate = key
+    elif freestate = r
+      if key != r
+        publish /right/freedrive 
+        break
+    elif freestate = l
+      if key != l
+        publish /left/freedrive
+        break
+    elif freestate = b
+      if key != b
+        publish /torque off service
+        break
+    
+    publish /torque on service
+     
+  case 'target found'
+    get target
+    get obstacle
+    get joint state
+    get target
+    if target-gone:
+      state = 'home' 
+    joint = policy(target, obstancle, jointState)
+    publish joint
+    if policy-said-done
+      state = 'reach'
+
+  case 'reach'
+    if at-target
+      publish gripper close
+    else
+      publish move offset
+
+  case 'grab'
+    _TBD_
+  
+  case 'emerge'
+    if space
+      state = prev
+      emerge = False
+    if ESC
+      state = 'home'
+      emerge = False
+    else
+      emerge = True
+    publish none
+
+```
+
 
 ## TODO
 ### ROS node
@@ -169,7 +252,7 @@ _TBD_
 - [ ] 2/11 do the rViz visualization and command through it 2
 - [ ] 2/11 State machine control node code + free drive state 1
 - [ ] 2/11 find camera pose & orientation 3
-- [ ] 2/11 CV to ROS node 4nnb 
+- [ ] 2/11 CV to ROS node 
 
 ## To Talk 
 - [x] Moving RL: Go to offset position first then grap or straight to the grap postition -> OFFSET POSITION FIRST
