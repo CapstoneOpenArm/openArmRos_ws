@@ -24,7 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'hardware= robot.hardware:main',
+            'hardware = robot.hardware:main',
         ],
     },
 )

@@ -20,12 +20,14 @@ ros node list and status
 
 -> robot node: 
 -> Hardware node:
+
 -> Simulation node (Mujoco):
 
 -> speed monitoring node (later): map distance and maxRobotSpeed
     right now: not start
--> RL node: Thinking
-    right now:
+-> Control node: overall controlling
+    state seperated: init, hold, target, grap
+    state switch flag: /joint_at_home (init->hold), /target_detected (hold->target), /arrive  
 
 
 
@@ -37,4 +39,5 @@ ros2 action send_goal /right_joint_trajectory_controller/follow_joint_trajectory
 
 TO DO:
 check forward kinematic
-check
+check how to Mujoco
+check how to order directly to joint motor position
