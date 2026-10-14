@@ -1,32 +1,318 @@
+#!/usr/bin/env python3
+"""ROS 2 hardware bridge: JointState (rad) -> OpenArm follower (LeRobot, deg).
+
+Extracted from ik_meshcat.py. All IK / Quest / MeshCat code is gone; this node only
+owns the CAN bus and the "send action" path:
+
+    sub  ~/joint_command   sensor_msgs/JointState   (URDF radians, see naming below)
+    pub  ~/joint_states    sensor_msgs/JointState   (MEASURED, URDF radians)
+    srv  ~/enable          std_srvs/SetBool         (True = torque ON, False = OFF)
+
+Joint naming (same as the URDF):
+    openarm_{right,left}_joint1 .. joint7   position in radians
+    openarm_{right,left}_gripper            position = OPENNESS in [0, 1]  (1 = open)
+
+Safety behaviour carried over from the original script:
+  * Nothing is sent and torque stays OFF until you call ~/enable.
+  * Zero-safe: connect(calibrate=False) and refuses if a calibration file exists
+    (connect() would otherwise re-mark the Damiao zero with 0xFE).
+  * Seeds from the real pose, retrying the cold-bus all-zero cache read, so the
+    arm never snaps to the singular straight-down config.
+  * Per-joint slew limit (deg/s) and gripper slew limit.
+  * Command watchdog: if commands stop, the arm holds its last commanded pose.
+  * Torque is disabled on shutdown.
+
+Run:
+    ros2 run <your_pkg> openarm_hw_node --ros-args \
+        -p right_port:=can0 -p left_port:=can1 -p arms:=both
+    ros2 service call /openarm_hw/enable std_srvs/srv/SetBool "{data: true}"
+"""
+
+import time
+
+import numpy as np
 import rclpy
 from rclpy.node import Node
-from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
-from builtin_interfaces.msg import Duration
+from sensor_msgs.msg import JointState
+from std_srvs.srv import SetBool
 
+SIDES = ("right", "left")
+
+# URDF (rad) <-> hardware (deg):  hw = sign * deg(q) + offset.  VERIFY ON THE BENCH.
+HW_JOINT_SIGN = {"right": [1, 1, 1, 1, 1, 1, 1], "left": [1, 1, 1, 1, 1, 1, 1]}
+HW_JOINT_OFFSET_DEG = {"right": [0.0] * 7, "left": [0.0] * 7}
+
+# motor order used by lerobot's OpenArmFollower for its per-joint kp/kd lists
+HW_MOTOR_ORDER = ["joint_1", "joint_2", "joint_3", "joint_4",
+                  "joint_5", "joint_6", "joint_7", "gripper"]
+
+
+# ----------------------------------------------------------------------------
+# Pure helpers (no ROS) — straight from ik_meshcat.py
+# ----------------------------------------------------------------------------
+def hw_action_from_q(side, q7, gripper_deg):
+    """7 arm joints (rad) -> follower action dict (deg)."""
+    sign, off = HW_JOINT_SIGN[side], HW_JOINT_OFFSET_DEG[side]
+    act = {f"joint_{k + 1}.pos": float(sign[k] * np.rad2deg(q7[k]) + off[k])
+           for k in range(7)}
+    act["gripper.pos"] = float(gripper_deg)
+    return act
+
+
+def q_from_hw(side, obs):
+    """Inverse of hw_action_from_q: follower observation (deg) -> 7 joints (rad)."""
+    sign, off = HW_JOINT_SIGN[side], HW_JOINT_OFFSET_DEG[side]
+    return np.array([np.deg2rad((float(obs.get(f"joint_{k + 1}.pos", 0.0)) - off[k]) / sign[k])
+                     for k in range(7)])
+
+
+def hw_vel_from_qdot(side, qdot_rad, scale=1.0):
+    """Joint velocity (rad/s) -> hardware-signed deg/s (offset drops out)."""
+    sign = HW_JOINT_SIGN[side]
+    return {f"joint_{k + 1}": float(sign[k] * np.rad2deg(qdot_rad[k]) * scale)
+            for k in range(7)}
+
+
+def hw_pos_is_real(obs):
+    """False when obs is the Damiao all-exactly-0.0 cache default (a dropped read)."""
+    return any(float(obs.get(f"joint_{k + 1}.pos", 0.0)) != 0.0 for k in range(7))
+
+
+def read_hw_seed(follower, tries=8, settle=0.05):
+    """Retry get_observation() until it is a real read. Returns (obs, ok)."""
+    obs = {}
+    for _ in range(tries):
+        obs = follower.get_observation()
+        if hw_pos_is_real(obs):
+            return obs, True
+        time.sleep(settle)
+    return obs, False
+
+
+def send_hw_action(follower, act, vel_deg_s=None):
+    """Send one action (deg) in Damiao MIT mode, optionally with velocity feed-forward."""
+    if vel_deg_s is None:
+        follower.send_action(act)
+        return
+    cfg = follower.config
+    goal = {k.removesuffix(".pos"): v for k, v in act.items() if k.endswith(".pos")}
+    for name, pos in goal.items():                       # same clip as send_action
+        if name in cfg.joint_limits:
+            lo, hi = cfg.joint_limits[name]
+            goal[name] = max(lo, min(hi, pos))
+    commands = {}
+    for name, pos in goal.items():
+        idx = HW_MOTOR_ORDER.index(name) if name in HW_MOTOR_ORDER else 0
+        kp = cfg.position_kp[idx] if isinstance(cfg.position_kp, list) else cfg.position_kp
+        kd = cfg.position_kd[idx] if isinstance(cfg.position_kd, list) else cfg.position_kd
+        commands[name] = (kp, kd, pos, float(vel_deg_s.get(name, 0.0)), 0.0)
+    follower.bus._mit_control_batch(commands)
+
+
+# ----------------------------------------------------------------------------
+# Node
+# ----------------------------------------------------------------------------
 class hardware(Node):
     def __init__(self):
-        super().__init__('hardware')
-        # replace with your controller's topic
-        self.pub = self.create_publisher(
-            JointTrajectory,
-            '/left_joint_trajectory_controller/joint_trajectory', 10)
-        self.timer = self.create_timer(1.0, self.send_once)
+        super().__init__("hardware")
 
-    def send_once(self):
-        self.timer.cancel()
-        msg = JointTrajectory()
-        # replace with the names from /joint_states
-        msg.joint_names = [f'openarm_left_joint{i}' for i in range(1, 8)]
-        pt = JointTrajectoryPoint()
-        pt.positions = [0.0, 0.3, 0.0, -0.8, 0.0, 0.5, 0.0]  # radians
-        pt.time_from_start = Duration(sec=4)   # slow = safer
-        msg.points.append(pt)
-        self.pub.publish(msg)
-        self.get_logger().info('Sent target')
+        # --- parameters ------------------------------------------------------
+        self.declare_parameter("arms", "both")                 # right | left | both
+        self.declare_parameter("right_port", "")               # e.g. can0
+        self.declare_parameter("left_port", "")                # e.g. can1
+        self.declare_parameter("control_hz", 120.0)
+        self.declare_parameter("state_hz", 30.0)               # measured-pose publish rate
+        self.declare_parameter("max_joint_speed_deg", 45.0)    # slew cap per joint
+        self.declare_parameter("hw_max_rel_deg", 0.0)          # lerobot jump cap, <=0 disables
+        self.declare_parameter("vel_ff", False)
+        self.declare_parameter("vel_ff_scale", 1.0)
+        self.declare_parameter("gripper_open_deg", -60.0)
+        self.declare_parameter("gripper_closed_deg", 0.0)
+        self.declare_parameter("gripper_max_speed_deg", 90.0)
+        self.declare_parameter("command_timeout_s", 0.5)       # watchdog: hold if stale
 
-def main():
-    rclpy.init()
-    rclpy.spin(hardware())
+        arms = self.get_parameter("arms").value
+        self.sides = list(SIDES) if arms == "both" else [arms]
+        self.ports = {"right": self.get_parameter("right_port").value,
+                      "left": self.get_parameter("left_port").value}
+        self.sides = [s for s in self.sides if self.ports[s]]
+        if not self.sides:
+            raise RuntimeError("Set right_port and/or left_port for the selected arms.")
 
-if __name__ == '__main__':
+        # --- state (everything runs on one executor thread: no locks needed) --
+        self.followers = {}
+        self.enabled = False
+        self.q_cmd = {s: None for s in self.sides}      # slew-limited commanded q (rad)
+        self.q_tgt = {s: None for s in self.sides}      # latest requested q (rad)
+        self.grip_deg = {s: self.get_parameter("gripper_closed_deg").value for s in self.sides}
+        self.grip_open_tgt = {s: 0.0 for s in self.sides}
+        self.last_cmd_t = {s: 0.0 for s in self.sides}
+        self.t_prev = time.perf_counter()
+        self.t_state = 0.0
+
+        # --- ROS interfaces --------------------------------------------------
+        self.create_subscription(JointState, "~/joint_command", self.on_command, 10)
+        self.pub_state = self.create_publisher(JointState, "~/joint_states", 10)
+        self.create_service(SetBool, "~/enable", self.on_enable)
+        self.create_timer(1.0 / self.get_parameter("control_hz").value, self.control_step)
+
+        self.get_logger().info(
+            f"ready for {self.sides}. Torque is OFF — call ~/enable (data: true) to start.")
+
+    # ---- command input ------------------------------------------------------
+    def on_command(self, msg: JointState):
+        pos = dict(zip(msg.name, msg.position))
+        now = time.perf_counter()
+        for s in self.sides:
+            names = [f"openarm_{s}_joint{i}" for i in range(1, 8)]
+            if all(n in pos for n in names):
+                self.q_tgt[s] = np.array([pos[n] for n in names])
+                self.last_cmd_t[s] = now
+            g = pos.get(f"openarm_{s}_gripper")
+            if g is not None:
+                self.grip_open_tgt[s] = float(np.clip(g, 0.0, 1.0))
+                self.last_cmd_t[s] = now
+
+    # ---- enable / disable (torque) -----------------------------------------
+    def on_enable(self, req: SetBool.Request, res: SetBool.Response):
+        if req.data == self.enabled:
+            res.success, res.message = True, f"already {'enabled' if self.enabled else 'disabled'}"
+            return res
+        try:
+            self._enable() if req.data else self._disable()
+            res.success, res.message = True, "enabled" if req.data else "disabled"
+        except Exception as e:                              # noqa: BLE001
+            self.get_logger().error(str(e))
+            self._disable()
+            res.success, res.message = False, str(e)
+        return res
+
+    def _enable(self):
+        from lerobot.robots.openarm_follower import OpenArmFollower, OpenArmFollowerConfig
+
+        max_rel = self.get_parameter("hw_max_rel_deg").value
+        for s in self.sides:
+            f = OpenArmFollower(OpenArmFollowerConfig(
+                port=self.ports[s], side=s, id=f"ros2_{s}_noncal",
+                max_relative_target=(max_rel if max_rel > 0 else None)))
+            # Zero-safety: a cal file would make connect() re-mark the factory zero (0xFE).
+            if f.is_calibrated:
+                raise RuntimeError(
+                    f"Calibration file exists for id 'ros2_{s}_noncal'; connect() would "
+                    f"re-zero the motors. Delete it under "
+                    f"~/.cache/huggingface/lerobot/calibration/ or change the id.")
+            f.connect(calibrate=False)                      # torque ON, holds pose, no re-zero
+            self.followers[s] = f
+
+            obs, ok = read_hw_seed(f)
+            if not ok:
+                raise RuntimeError(
+                    f"{s}: get_observation() returned all-zero angles (cold bus / packet "
+                    f"drop). Refusing to seed from it. Check CAN power/wiring.")
+            self.q_cmd[s] = q_from_hw(s, obs)
+            self.q_tgt[s] = self.q_cmd[s].copy()            # hold until a command arrives
+            self.grip_deg[s] = float(obs.get("gripper.pos",
+                                             self.get_parameter("gripper_closed_deg").value))
+            self.last_cmd_t[s] = 0.0
+            self.get_logger().info(f"{s}: seeded from hardware, torque ON on {self.ports[s]}")
+
+        self.t_prev = time.perf_counter()
+        self.enabled = True
+
+    def _disable(self):
+        self.enabled = False
+        for s, f in list(self.followers.items()):
+            try:
+                f.disconnect()                              # torque OFF, zero untouched
+                self.get_logger().info(f"{s}: disconnected (torque OFF)")
+            except Exception:                               # noqa: BLE001
+                pass
+        self.followers.clear()
+        for s in self.sides:
+            self.q_cmd[s] = None
+            self.q_tgt[s] = None
+
+    # ---- control loop -------------------------------------------------------
+    def control_step(self):
+        if not self.enabled:
+            return
+
+        now = time.perf_counter()
+        dt = min(max(now - self.t_prev, 1e-3), 0.1)         # clamp first/long frames
+        self.t_prev = now
+
+        max_step = np.deg2rad(self.get_parameter("max_joint_speed_deg").value) * dt
+        timeout = self.get_parameter("command_timeout_s").value
+        use_vel = self.get_parameter("vel_ff").value
+        vel_scale = self.get_parameter("vel_ff_scale").value
+
+        g_open = self.get_parameter("gripper_open_deg").value
+        g_closed = self.get_parameter("gripper_closed_deg").value
+        g_span = (g_open - g_closed) or 1.0
+        g_step = self.get_parameter("gripper_max_speed_deg").value * dt
+
+        for s in self.sides:
+            stale = (now - self.last_cmd_t[s]) > timeout
+            tgt = self.q_cmd[s] if stale else self.q_tgt[s]   # watchdog: hold when stale
+
+            # approach-speed limiter: slew q_cmd toward the target
+            dq = tgt - self.q_cmd[s]
+            peak = float(np.max(np.abs(dq)))
+            if peak > max_step:
+                dq = dq * (max_step / peak)
+            self.q_cmd[s] = self.q_cmd[s] + dq
+            qdot = dq / dt
+
+            # gripper velocity limiter
+            g_tgt = g_closed + g_span * self.grip_open_tgt[s]
+            self.grip_deg[s] += float(np.clip(g_tgt - self.grip_deg[s], -g_step, g_step))
+
+            act = hw_action_from_q(s, self.q_cmd[s], self.grip_deg[s])
+            vel = hw_vel_from_qdot(s, qdot, vel_scale) if use_vel else None
+            try:
+                send_hw_action(self.followers[s], act, vel_deg_s=vel)
+            except Exception as e:                           # noqa: BLE001
+                self.get_logger().error(f"{s}: send failed: {e!r}", throttle_duration_sec=1.0)
+
+        # measured-pose publisher (CAN read lives in this same thread as the sends)
+        if now - self.t_state >= 1.0 / self.get_parameter("state_hz").value:
+            self.t_state = now
+            self.publish_state(g_closed, g_span)
+
+    def publish_state(self, g_closed, g_span):
+        msg = JointState()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        for s in self.sides:
+            try:
+                obs = self.followers[s].get_observation()
+            except Exception as e:                           # noqa: BLE001
+                self.get_logger().warn(f"{s}: read failed: {e!r}", throttle_duration_sec=1.0)
+                continue
+            if not hw_pos_is_real(obs):                      # dropped read -> skip, don't lie
+                continue
+            q = q_from_hw(s, obs)
+            msg.name += [f"openarm_{s}_joint{i}" for i in range(1, 8)]
+            msg.position += [float(v) for v in q]
+            g = float(obs.get("gripper.pos", self.grip_deg[s]))
+            msg.name.append(f"openarm_{s}_gripper")
+            msg.position.append(float(np.clip((g - g_closed) / g_span, 0.0, 1.0)))
+        if msg.name:
+            self.pub_state.publish(msg)
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = hardware()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node._disable()                                      # torque OFF, zero untouched
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == "__main__":
     main()
