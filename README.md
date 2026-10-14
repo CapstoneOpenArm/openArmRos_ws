@@ -27,7 +27,7 @@ source install/setup.bash
 | Node | Purpose | Current status | Next step |
 |------|---------|----------------|-----------|
 | Camera | Camera recieve and process | In progress: spin and display | Add to launch file, Wait for CV from Prim |
-| Robot | Find endeffector from FK | _TBD_ | _TBD_ |
+| Robot | Find endeffector from FK | not started | use pinnochio FK model to get end-effector |
 | Hardware | Read/write each joint and gripper value | Claude generated, not tested | Test with real hardware, add to launch file |
 | Simulation (MuJoCo) | Collision checking and code confirmation | Not started | Check how to use MuJoCo |
 | Control | Overall controlling (`init`, `hold`, `target`, `grab`) | State flow defined | - |
@@ -36,6 +36,12 @@ source install/setup.bash
 ## Node planning, command and requirement
 
 ### Camera node
+- [X] display camera stream
+- [ ] extract feature from RGB (segment)
+- [ ] create point cloud with depth info
+- [ ] _TobeContinue_
+
+Prim Colab: 
 
 **Requirements:**
 
@@ -59,6 +65,8 @@ python3 realsense_viewer_node.py --ros-args -p show_window:=false -p fps:=15
 _TBD_
 
 ### Hardware node
+- [ ] Read and boardcast current Joint position
+- [ ] Recieve command and write joint position
 
 **Run without launch file**
 ```bash
@@ -76,8 +84,7 @@ ros2 service call /hardware/enable std_srvs/srv/SetBool "{data: true}"
 Right arm in the bent "ready" pose (joint2 at 30°, joint4 at 80°), gripper open:
 
 ```bash
-ros2 topic pub -r 20 /openarm_hw/joint_command sensor_msgs/msg/JointState \
-"{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, \
+ros2 topic pub --once /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, \
 openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], \
 position: [0.0, 0.524, 0.0, 1.396, 0.0, 0.0, 0.0, 1.0]}"
 ```
@@ -99,10 +106,17 @@ _TBD_
 
 
 ## TODO
+### ROS node
 - [ ] 7/10 Check forward kinematics (pinnocchio)
-- [ ] 7/10 Check how to use MuJoCo
-- [ ] 7/10 Check how to command joint motor positions directly
-- [ ] 14/10 Test hardware node
+- [X] 7/10 Check how to command joint motor positions directly
+- [ ] 14/10 Test hardware node with interrupt during movement
+- [ ] 14/10 add launch file
+- [ ] 14/10 study how to use mujoco with ROS2
+- [ ] 14/10 better design of robot node and control node (now definition kinda overlap) + where to deploy RL
+
+## To Talk 
+- [ ] Moving RL: Go to offset position first then grap or straight to the grap postition
+- [ ] Grasp Point RL: output target position&orientation or target robot pose (for every joint)
 
 ## Last update
-14/10/2026
+14/10/2026 20.00
