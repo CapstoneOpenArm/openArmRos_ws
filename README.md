@@ -107,7 +107,7 @@ _TBD_
 
 ## TODO
 ### ROS node
-- [ ] 7/10 Check forward kinematics (pinnocchio)
+- [/] 7/10 Check forward kinematics (pinnocchio) (Claude generate)
 - [X] 7/10 Check how to command joint motor positions directly
 - [ ] 14/10 Test hardware node with interrupt during movement
 - [ ] 14/10 add launch file
@@ -115,8 +115,8 @@ _TBD_
 - [ ] 14/10 better design of robot node and control node (now definition kinda overlap) + where to deploy RL
 
 ## To Talk 
-- [ ] Moving RL: Go to offset position first then grap or straight to the grap postition
-- [ ] Grasp Point RL: output target position&orientation or target robot pose (for every joint)
+- [x] Moving RL: Go to offset position first then grap or straight to the grap postition -> OFFSET POSITION FIRST
+- [ ] Grasp Point RL: output target position&orientation or target robot pose for every joint (NEED TO TRY)
 
 ## Last update
-14/10/2026 20.00
+15/10/2026
