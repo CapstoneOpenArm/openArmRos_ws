@@ -26,14 +26,20 @@ from geometry_msgs.msg import PoseStamped, TransformStamped
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from tf2_ros import TransformBroadcaster
+from pathlib import Path
+
 
 SIDES = ("right", "left")
 TIP = {"right": "openarm_right_hand_tcp", "left": "openarm_left_hand_tcp"}
 
+REPO = Path(__file__).resolve().parents[3]
+print(f"REPO: {REPO}")
+DEFAULT_URDF = REPO / "src/openarm_description/assets/robot/openarm_v1.0/urdf/example/v1.urdf"
+print(f"DEFAULT_URDF: {DEFAULT_URDF}")
 
-class OpenArmEENode(Node):
+class EndEffectorNode(Node):
     def __init__(self):
-        super().__init__("openarm_ee")
+        super().__init__("end_effector_node")
 
         self.declare_parameter("urdf_path", "")
         self.declare_parameter("tool_z", 0.15)          # grasp-centre offset along link7 +z (m)
@@ -43,7 +49,10 @@ class OpenArmEENode(Node):
 
         urdf = self.get_parameter("urdf_path").value
         if not urdf:
-            raise RuntimeError("Parameter 'urdf_path' is required.")
+            urdf = DEFAULT_URDF
+        if not Path(urdf).exists():
+            raise RuntimeError(f"URDF file not found: {urdf}")
+        
         arms = self.get_parameter("arms").value
         self.sides = list(SIDES) if arms == "both" else [arms]
         tool_z = self.get_parameter("tool_z").value
@@ -136,7 +145,7 @@ class OpenArmEENode(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    node = OpenArmEENode()
+    node = EndEffectorNode()
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:

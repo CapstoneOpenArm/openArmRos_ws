@@ -9,6 +9,7 @@ Install requirements (outside venv):
 ```bash
 pip install --upgrade pip
 pip install lerobot python-can
+sudo apt install ros-$ROS_DISTRO-pinocchio
 ```
 
 ## Startup ("magic command")
@@ -61,8 +62,14 @@ python3 realsense_viewer_node.py
 python3 realsense_viewer_node.py --ros-args -p show_window:=false -p fps:=15
 ```
 
-### Robot node
-_TBD_
+### EndEffector node
+- [ ] calculate endeffector position
+
+```bash 
+ros2 topic pub --once /hardware/joint_states sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, \
+openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], \
+position: [0.0, 0.524, 0.0, 1.396, 0.0, 0.0, 0.0, 1.0]}"
+```
 
 ### Hardware node
 - [ ] Read and boardcast current Joint position
