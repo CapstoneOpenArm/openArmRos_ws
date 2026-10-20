@@ -61,6 +61,7 @@ class EndEffectorNode(Node):
         self.model = pin.buildModelFromUrdf(urdf)
         self.data = self.model.createData()
         self.q = pin.neutral(self.model)
+        print((f"self.q  = {len(self.q)} DOF: {self.q}"))
 
         # root link name = first real frame after "universe"
         root = self.model.frames[1].name if len(self.model.frames) > 1 else "base"
@@ -90,7 +91,7 @@ class EndEffectorNode(Node):
         self.seen = {s: set() for s in self.sides}
 
         # --- ROS interfaces ----------------------------------------------------
-        self.create_subscription(JointState, "joint_states", self.on_joint_state, 10)
+        self.create_subscription(JointState, "hardware/joint_states", self.on_joint_state, 10)
         self.pubs = {s: self.create_publisher(PoseStamped, f"~/{s}/ee_pose", 10)
                      for s in self.sides}
         self.tf = TransformBroadcaster(self) if self.get_parameter("publish_tf").value else None
@@ -103,6 +104,7 @@ class EndEffectorNode(Node):
         updated = set()
         for name, pos in zip(msg.name, msg.position):
             idx = self.q_idx.get(name)
+            print(f"joint: {name}, pos: {pos}, idx: {idx}")
             if idx is None:                              # gripper, other robots, etc.
                 continue
             self.q[idx] = pos
@@ -130,7 +132,7 @@ class EndEffectorNode(Node):
             pose.pose.orientation.y = float(qy)
             pose.pose.orientation.z = float(qz)
             pose.pose.orientation.w = float(qw)
-            self.pubs[s].publish(pose)
+            self.pubs[s].publish(pose) 
 
             if self.tf is not None:
                 tf = TransformStamped()
