@@ -9,7 +9,6 @@ Install requirements (outside venv):
 ```bash
 pip install --upgrade pip
 pip install lerobot python-can
-sudo apt install ros-$ROS_DISTRO-pinocchio
 ```
 
 ## Startup ("magic command")
@@ -28,7 +27,7 @@ source install/setup.bash
 | Node | Purpose | Current status | Next step |
 |------|---------|----------------|-----------|
 | Camera | Camera recieve and process | In progress: spin and display | Add to launch file, Wait for CV from Prim |
-| Robot | Find endeffector from FK | not started | use pinnochio FK model to get end-effector |
+| End Effector | Find endeffector from FK | DONE | test to find origin of frame and format of PoseStamped |
 | Hardware | Read/write each joint and gripper value | Claude generated, not tested | Test with real hardware, add to launch file |
 | Simulation (MuJoCo) | Collision checking and code confirmation | Not started | Check how to use MuJoCo |
 | Control | Overall controlling (`init`, `hold`, `target`, `grab`) | State flow defined | - |
@@ -63,8 +62,16 @@ python3 realsense_viewer_node.py --ros-args -p show_window:=false -p fps:=15
 ```
 
 ### EndEffector node
-- [ ] calculate endeffector position
+- [x] calculate endeffector position -> RETURN  in topic "/end_effector_node/(side)/ee_pose" in PoseStamped form 
 
+*PoseStamped -> pose x, y, z & quaternion rotation x, y, z, w
+
+**Requirements:**
+```bash
+# dependencies for ROS
+sudo apt install ros-humble-pinocchio 
+```
+**Node Tests:**
 ```bash 
 ros2 topic pub --once /hardware/joint_states sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, \
 openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], \
@@ -86,9 +93,10 @@ ros2 run robot hardware --ros-args \
 ros2 service call /hardware/enable std_srvs/srv/SetBool "{data: true}"
 ```
 
-**Test topic**
+**Node topic**
 
 Right arm in the bent "ready" pose (joint2 at 30°, joint4 at 80°), gripper open:
+
 
 ```bash
 ros2 topic pub --once /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, \
@@ -114,7 +122,7 @@ _TBD_
 
 ## TODO
 ### ROS node
-- [/] 7/10 Check forward kinematics (pinnocchio) (Claude generate)
+- [X] 7/10 Check forward kinematics (pinnocchio) (TESTED NOT CHECK IN DETAIL)
 - [X] 7/10 Check how to command joint motor positions directly
 - [ ] 14/10 Test hardware node with interrupt during movement
 - [ ] 14/10 add launch file
@@ -126,4 +134,4 @@ _TBD_
 - [ ] Grasp Point RL: output target position&orientation or target robot pose for every joint (NEED TO TRY)
 
 ## Last update
-15/10/2026
+20/10/2026
