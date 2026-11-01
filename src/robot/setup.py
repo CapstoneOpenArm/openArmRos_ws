@@ -26,6 +26,7 @@ setup(
         'console_scripts': [
             'hardware = robot.hardware:main',
             'endeffector = robot.endeffector:main',
+            'control = robot.control:main',
         ],
     },
 )

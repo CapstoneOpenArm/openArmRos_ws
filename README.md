@@ -137,6 +137,16 @@ ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: 
 ```bash
 [0.0, 0.524, 0.0, 1.396, -1.0, 0.0, 0.0, 1.0]}"
 ```
+right over table
+```bash
+[-1.29, 0, 0, 1.9, 0, 0, 0, 0]}"
+```
+
+left over table
+```bash
+[1.29, 0, 0, 1.9, 0, 0, 0, 0]}"
+```
+
 
 **Gripper Open&Close**
 
@@ -153,13 +163,11 @@ _TBD_
 
 ### Control node
 
-- **States:** `init`, `hold`, `target`, `grab`
-- **State switch flags:**
-  - `/joint_at_home` (init → hold)
-  - `/target_detected` (hold → target)
-  - `/arrive`
+- **States:** `home` : initailize and go to home, `hold`: wait for target, `target-found`: move to offset of gripping point, `reach`: move to the grap point, `grab`: _TBD_ , `emerge`: emerge that not off torque
 
-**pseudo code**
+<details>
+<summary> pseudo code (click to expand)</summary>
+
 ```bash
 get key
 if key = r/l/b: 
@@ -236,8 +244,9 @@ switch state
     else
       emerge = True
     publish none
-
 ```
+
+</details>
 
 
 ## TODO
@@ -250,7 +259,7 @@ switch state
 - [X] 14/10 better design of robot node and control node (now definition kinda overlap) + where to deploy RL -> done
 - [X] 15/10 Ee pose value format -> in meter from base of robot
 - [ ] 2/11 do the rViz visualization and command through it 2
-- [ ] 2/11 State machine control node code + free drive state 1
+- [ ] 2/11 State machine control node code + free drive state 1 -> Generated 
 - [ ] 2/11 find camera pose & orientation 3
 - [ ] 2/11 CV to ROS node 
 
@@ -260,4 +269,4 @@ switch state
 - [ ] Grasp Point RL: output target position&orientation or target robot pose for every joint (NEED TO TRY)
 
 ## Last update
-2/11/2026
+3/11/2026
