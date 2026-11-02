@@ -104,7 +104,7 @@ class EndEffectorNode(Node):
         updated = set()
         for name, pos in zip(msg.name, msg.position):
             idx = self.q_idx.get(name)
-            print(f"joint: {name}, pos: {pos}, idx: {idx}")
+            # print(f"joint: {name}, pos: {pos}, idx: {idx}")
             if idx is None:                              # gripper, other robots, etc.
                 continue
             self.q[idx] = pos
@@ -132,11 +132,12 @@ class EndEffectorNode(Node):
             pose.pose.orientation.y = float(qy)
             pose.pose.orientation.z = float(qz)
             pose.pose.orientation.w = float(qw)
+            print(f"Publishing {s} ee_pose: {round(pose.pose.position.x, 3)}, {round(pose.pose.position.y, 3)}, {round(pose.pose.position.z, 3)}")
             self.pubs[s].publish(pose) 
 
             if self.tf is not None:
                 tf = TransformStamped()
-                tf.header = pose.header
+                tf.header = pose.header, 
                 tf.child_frame_id = f"openarm_{s}_grasp"
                 tf.transform.translation.x = pose.pose.position.x
                 tf.transform.translation.y = pose.pose.position.y

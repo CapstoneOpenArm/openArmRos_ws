@@ -27,11 +27,13 @@ source install/setup.bash
 | Node | Purpose | Current status | Next step |
 |------|---------|----------------|-----------|
 | Camera | Camera recieve and process | In progress: spin and display | Add to launch file, Wait for CV from Prim |
-| End Effector | Find endeffector from FK | DONE | test to find origin of frame and format of PoseStamped |
-| Hardware | Read/write each joint and gripper value | Claude generated, not tested | Test with real hardware, add to launch file |
-| Simulation (MuJoCo) | Collision checking and code confirmation | Not started | Check how to use MuJoCo |
+| End Effector | Find endeffector from FK relative to origin at robot base in meter | DONE | add to launch file |
+| Hardware | Read/write each joint and gripper value | TESTED | add to launch file |
+| Simulation (rViz) | Collision checking and code confirmation | Not started | Check how to use MuJoCo |
+| Grasping point node | 
 | Control | Overall controlling (`init`, `hold`, `target`, `grab`) | State flow defined | - |
 | Speed monitoring (later) | Map distance and `maxRobotSpeed` | Not started | - |
+| Grasp point node |  | Not started | 
 
 ## Node planning, command and requirement
 
@@ -41,7 +43,7 @@ source install/setup.bash
 - [ ] create point cloud with depth info
 - [ ] _TobeContinue_
 
-Prim Colab: 
+*Camera needed to be directly plug in to computer
 
 **Requirements:**
 
@@ -69,13 +71,11 @@ python3 realsense_viewer_node.py --ros-args -p show_window:=false -p fps:=15
 **Requirements:**
 ```bash
 # dependencies for ROS
-sudo apt install ros-humble-pinocchio 
+sudo apt install -U pin
 ```
 **Node Tests:**
 ```bash 
-ros2 topic pub --once /hardware/joint_states sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, \
-openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], \
-position: [0.0, 0.524, 0.0, 1.396, 0.0, 0.0, 0.0, 1.0]}"
+ros2 topic pub --once /hardware/joint_states sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], position: [0.0, 0.524, 0.0, 1.396, 0.0, 0.0, 0.0, 1.0]}"
 ```
 
 ### Hardware node
@@ -83,29 +83,57 @@ position: [0.0, 0.524, 0.0, 1.396, 0.0, 0.0, 0.0, 1.0]}"
 - [ ] Recieve command and write joint position
 
 **Run without launch file**
+
 ```bash
+sudo ./script/can_up.sh
 ros2 run robot hardware --ros-args \
     -p arms:=both -p right_port:=can0 -p left_port:=can1 \
     -p max_joint_speed_deg:=30.0 -p vel_ff:=true
 ```
-
+Torque on service
 ```bash
 ros2 service call /hardware/enable std_srvs/srv/SetBool "{data: true}"
 ```
 
-**Node topic**
+**Free Driving**
 
-Right arm in the bent "ready" pose (joint2 at 30°, joint4 at 80°), gripper open:
+*for both hand only*
+
+start free-drive (Same with pressing UR arm free button)
+```bash
+ros2 service call /hardware/enable std_srvs/srv/SetBool "{data: false}"
+```
+stop free-drive (releasing UR arm free button)
+```bash
+ros2 service call /hardware/enable std_srvs/srv/SetBool "{data: true}"
+```
+
+**Zero position**
+
+Right arm home
+```bash
+ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], position: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}"
+```
+
+**Home**
+
+Right arm in the bent "ready" pose (joint2 at 30°, joint4 at 80°), gripper horizontal open:
 
 
 ```bash
-ros2 topic pub --once /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, \
+ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, \
 openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], \
-position: [0.0, 0.524, 0.0, 1.396, 0.0, 0.0, 0.0, 1.0]}"
+position: [0.0, 0.524, 0.0, 1.396, -1.0, 0.0, 0.0, 1.0]}"
 ```
 
+**Gripper Open&Close**
 
-### Simulation node (MuJoCo)
+Close postion = 0.0, Open position = 1.0
+```bash
+ros2 topic pub --once /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_gripper], position: [0.0]}"
+```
+
+### Simulation node (rViz)
 _TBD_
 
 ### Speed monitoring node (later)
@@ -124,14 +152,20 @@ _TBD_
 ### ROS node
 - [X] 7/10 Check forward kinematics (pinnocchio) (TESTED NOT CHECK IN DETAIL)
 - [X] 7/10 Check how to command joint motor positions directly
-- [ ] 14/10 Test hardware node with interrupt during movement
+- [X] 14/10 Test hardware node with interrupt during movement -> if joint command change 
 - [ ] 14/10 add launch file
-- [ ] 14/10 study how to use mujoco with ROS2
-- [ ] 14/10 better design of robot node and control node (now definition kinda overlap) + where to deploy RL
+- [X] 14/10 study how to use mujoco with ROS2 -> use RVIS for checking
+- [X] 14/10 better design of robot node and control node (now definition kinda overlap) + where to deploy RL -> done
+- [X] 15/10 Ee pose value format -> in meter from base of robot
+- [ ] 2/11 do the rViz visualization and command through it 2
+- [ ] 2/11 State machine control node code + free drive state 1
+- [ ] 2/11 find camera pose & orientation 3
+- [ ] 2/11 CV to ROS node 4nnb 
 
 ## To Talk 
 - [x] Moving RL: Go to offset position first then grap or straight to the grap postition -> OFFSET POSITION FIRST
+- [ ] Moving RL: IK or RL evaluation -> sim-based only or ??
 - [ ] Grasp Point RL: output target position&orientation or target robot pose for every joint (NEED TO TRY)
 
 ## Last update
-20/10/2026
+2/11/2026

@@ -35,6 +35,8 @@ import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from std_srvs.srv import SetBool
+import traceback                       # add after `import time`
+from std_msgs.msg import Bool          # add before `from std_srvs.srv import SetBool`
 
 SIDES = ("right", "left")
 
@@ -130,6 +132,8 @@ class hardware(Node):
         self.declare_parameter("gripper_closed_deg", 0.0)
         self.declare_parameter("gripper_max_speed_deg", 90.0)
         self.declare_parameter("command_timeout_s", 0.5)       # watchdog: hold if stale
+        self.declare_parameter("free_timeout_s", 0.3)
+        self.declare_parameter("free_kd_scale", 0.3)
 
         arms = self.get_parameter("arms").value
         self.sides = list(SIDES) if arms == "both" else [arms]
@@ -149,9 +153,12 @@ class hardware(Node):
         self.last_cmd_t = {s: 0.0 for s in self.sides}
         self.t_prev = time.perf_counter()
         self.t_state = 0.0
+        self.free_last_t = float("-inf")
+        self.free_active = {s: False for s in self.sides}
 
         # --- ROS interfaces --------------------------------------------------
         self.create_subscription(JointState, "~/joint_command", self.on_command, 10)
+        self.create_subscription(Bool, "~/free_drive", self.on_free_drive, 10)
         self.pub_state = self.create_publisher(JointState, "~/joint_states", 10)
         self.create_service(SetBool, "~/enable", self.on_enable)
         self.create_timer(1.0 / self.get_parameter("control_hz").value, self.control_step)
@@ -172,6 +179,12 @@ class hardware(Node):
             if g is not None:
                 self.grip_open_tgt[s] = float(np.clip(g, 0.0, 1.0))
                 self.last_cmd_t[s] = now
+
+    def on_free_drive(self, msg: Bool):
+        if msg.data:
+            self.free_last_t = time.perf_counter()
+        else:
+            self.free_last_t = float("-inf")
 
     # ---- enable / disable (torque) -----------------------------------------
     def on_enable(self, req: SetBool.Request, res: SetBool.Response):
@@ -231,6 +244,7 @@ class hardware(Node):
         for s in self.sides:
             self.q_cmd[s] = None
             self.q_tgt[s] = None
+            self.free_active[s] = False
 
     # ---- control loop -------------------------------------------------------
     def control_step(self):
@@ -251,7 +265,18 @@ class hardware(Node):
         g_span = (g_open - g_closed) or 1.0
         g_step = self.get_parameter("gripper_max_speed_deg").value * dt
 
+        free = (now - self.free_last_t) < self.get_parameter("free_timeout_s").value
+
         for s in self.sides:
+            if free:                                     # key held: let the user guide the arm
+                self._free_step(s)
+                continue
+            if self.free_active[s]:                      # key released: hold where it is NOW
+                self.free_active[s] = False
+                self.q_tgt[s] = self.q_cmd[s].copy()     # q_cmd = last measured pose
+                self.last_cmd_t[s] = 0.0                 # ignore stale targets until a new one arrives
+                self.get_logger().info(f"{s}: free drive OFF, holding current pose")
+
             stale = (now - self.last_cmd_t[s]) > timeout
             tgt = self.q_cmd[s] if stale else self.q_tgt[s]   # watchdog: hold when stale
 
@@ -279,9 +304,42 @@ class hardware(Node):
             self.t_state = now
             self.publish_state(g_closed, g_span)
 
+    def _free_step(self, s):
+        """Hand-guiding: kp = 0, damping only, and track the MEASURED pose.
+ 
+        Because q_cmd follows the encoders here, releasing the key holds the arm exactly
+        where it was left (no jump). There is NO gravity compensation: with kp = 0 a
+        raised arm will sag/fall, only slowed by the damping. Support it by hand."""
+        f = self.followers[s]
+        try:
+            obs = f.get_observation()
+        except Exception as e:                               # noqa: BLE001
+            self.get_logger().warn(f"{s}: read failed: {e!r}", throttle_duration_sec=1.0)
+            return
+        if hw_pos_is_real(obs):                              # dropped read -> keep last good pose
+            self.q_cmd[s] = q_from_hw(s, obs)
+        cfg = f.config
+        scale = self.get_parameter("free_kd_scale").value
+        cmds = {}
+        for k in range(7):
+            name = f"joint_{k + 1}"
+            kd = cfg.position_kd[k] if isinstance(cfg.position_kd, list) else cfg.position_kd
+            cmds[name] = (0.0, float(kd) * scale, float(obs.get(f"{name}.pos", 0.0)), 0.0, 0.0)
+        try:
+            f.bus._mit_control_batch(cmds)
+        except Exception as e:                               # noqa: BLE001
+            self.get_logger().error(f"{s}: free-drive send failed: {e!r}", throttle_duration_sec=1.0)
+            return
+        if not self.free_active[s]:
+            self.free_active[s] = True
+            self.get_logger().info(f"{s}: free drive ON (kp=0, no gravity compensation!)")
+ 
+
+
     def publish_state(self, g_closed, g_span):
         msg = JointState()
         msg.header.stamp = self.get_clock().now().to_msg()
+        names, positions = [], []
         for s in self.sides:
             try:
                 obs = self.followers[s].get_observation()
@@ -291,12 +349,14 @@ class hardware(Node):
             if not hw_pos_is_real(obs):                      # dropped read -> skip, don't lie
                 continue
             q = q_from_hw(s, obs)
-            msg.name += [f"openarm_{s}_joint{i}" for i in range(1, 8)]
-            msg.position += [float(v) for v in q]
+            names += [f"openarm_{s}_joint{i}" for i in range(1, 8)]
+            positions += [float(v) for v in q]
             g = float(obs.get("gripper.pos", self.grip_deg[s]))
-            msg.name.append(f"openarm_{s}_gripper")
-            msg.position.append(float(np.clip((g - g_closed) / g_span, 0.0, 1.0)))
-        if msg.name:
+            names.append(f"openarm_{s}_gripper")
+            positions.append(float(np.clip((g - g_closed) / g_span, 0.0, 1.0)))
+        if names:
+            msg.name = names
+            msg.position = positions
             self.pub_state.publish(msg)
 
 
