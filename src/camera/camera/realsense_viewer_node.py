@@ -19,7 +19,7 @@ import pyrealsense2 as rs
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Image
-from cv_bridge import CvBridge
+# from cv_bridge import CvBridge
 
 
 class RealSenseViewer(Node):
@@ -43,7 +43,7 @@ class RealSenseViewer(Node):
         self.frame_id = self.get_parameter('frame_id').value
 
         # Publishers
-        self.bridge = CvBridge()
+        # self.bridge = CvBridge()
         self.color_pub = self.create_publisher(Image, 'camera/color/image_raw', 10)
         self.depth_pub = self.create_publisher(Image, 'camera/depth/image_raw', 10)
         self.colormap_pub = self.create_publisher(Image, 'camera/depth/image_colormap', 10)
@@ -86,19 +86,19 @@ class RealSenseViewer(Node):
             cv2.convertScaleAbs(depth_image, alpha=self.depth_alpha),
             cv2.COLORMAP_JET)
 
-        # Publish to ROS topics
-        stamp = self.get_clock().now().to_msg()
+        # # Publish to ROS topics
+        # stamp = self.get_clock().now().to_msg()
 
-        color_msg = self.bridge.cv2_to_imgmsg(color_image, encoding='bgr8')
-        depth_msg = self.bridge.cv2_to_imgmsg(depth_image, encoding='16UC1')
-        colormap_msg = self.bridge.cv2_to_imgmsg(depth_colormap, encoding='bgr8')
-        for msg in (color_msg, depth_msg, colormap_msg):
-            msg.header.stamp = stamp
-            msg.header.frame_id = self.frame_id
+        # color_msg = self.bridge.cv2_to_imgmsg(color_image, encoding='bgr8')
+        # depth_msg = self.bridge.cv2_to_imgmsg(depth_image, encoding='16UC1')
+        # colormap_msg = self.bridge.cv2_to_imgmsg(depth_colormap, encoding='bgr8')
+        # for msg in (color_msg, depth_msg, colormap_msg):
+        #     msg.header.stamp = stamp
+        #     msg.header.frame_id = self.frame_id
 
-        self.color_pub.publish(color_msg)
-        self.depth_pub.publish(depth_msg)
-        self.colormap_pub.publish(colormap_msg)
+        # self.color_pub.publish(color_msg)
+        # self.depth_pub.publish(depth_msg)
+        # self.colormap_pub.publish(colormap_msg)
 
         # Display images using OpenCV
         if self.show_window:
