@@ -79,8 +79,8 @@ ros2 topic pub --once /hardware/joint_states sensor_msgs/msg/JointState "{name: 
 ```
 
 ### Hardware node
-- [ ] Read and boardcast current Joint position
-- [ ] Recieve command and write joint position
+- [x] Read and boardcast current Joint position
+- [X] Recieve command and write joint position
 
 **Run without launch file**
 
@@ -114,6 +114,15 @@ Right arm home
 ```bash
 ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper], position: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}"
 ```
+
+Left arm home
+```bash
+ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_left_joint1, openarm_left_joint2, openarm_left_joint3, openarm_left_joint4, openarm_left_joint5, openarm_left_joint6, openarm_left_joint7, openarm_left_gripper], position: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}"
+```
+
+
+right hand for tray -> [0.142, 0.798, -0.345, 1.293, -0.754, -0.183, 1.392, 0.0]}"
+left hand for tray -> [-0.142, -0.798, 0.345, 1.293, 0.754, 0.183, -1.392, 0.0]}"
 
 **Home**
 
