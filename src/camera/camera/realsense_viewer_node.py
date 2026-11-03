@@ -21,6 +21,13 @@ from rclpy.node import Node
 from sensor_msgs.msg import Image
 # from cv_bridge import CvBridge
 
+DMIN, DMAX = 300, 4000  # mm range shown in the depth colormap, adjust to your scene
+def colorize_depth(depth):
+    d8 = ((np.clip(depth, DMIN, DMAX).astype(np.float32) - DMIN)
+          / (DMAX - DMIN) * 255).astype(np.uint8)
+    vis = cv2.applyColorMap(d8, cv2.COLORMAP_JET)
+    vis[depth == 0] = 0  # no-data pixels -> black
+    return vis
 
 class RealSenseViewer(Node):
     def __init__(self):
@@ -82,9 +89,10 @@ class RealSenseViewer(Node):
             depth_image = cv2.rotate(depth_image, cv2.ROTATE_180)
         
         # Apply colormap on depth image (convert to 8-bit per pixel first)
-        depth_colormap = cv2.applyColorMap(
-            cv2.convertScaleAbs(depth_image, alpha=self.depth_alpha),
-            cv2.COLORMAP_JET)
+        # depth_colormap = cv2.applyColorMap(
+        #     cv2.convertScaleAbs(depth_image, alpha=self.depth_alpha),
+        #     cv2.COLORMAP_JET)
+        depth_colormap = colorize_depth(depth_image) 
 
         # # Publish to ROS topics
         # stamp = self.get_clock().now().to_msg()
