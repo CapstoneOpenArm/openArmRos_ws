@@ -27,6 +27,7 @@ setup(
             'hardware = robot.hardware:main',
             'endeffector = robot.endeffector:main',
             'control = robot.control:main',
+            'key = robot.key:main',
         ],
     },
 )

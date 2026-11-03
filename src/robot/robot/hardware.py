@@ -42,7 +42,10 @@ SIDES = ("right", "left")
 
 # URDF (rad) <-> hardware (deg):  hw = sign * deg(q) + offset.  VERIFY ON THE BENCH.
 HW_JOINT_SIGN = {"right": [1, 1, 1, 1, 1, 1, 1], "left": [1, 1, 1, 1, 1, 1, 1]}
-HW_JOINT_OFFSET_DEG = {"right": [0.0] * 7, "left": [0.0] * 7}
+HW_JOINT_OFFSET_DEG = {
+    "right": [0.0, 0.0, -4.58, 0.0, 0.0, 0.0, 0.0],    # joint_3 -> index 2
+    "left":  [0.0, -1.15, 0.0, 0.0, 0.0, 0.0, 0.0],   # joint_2 -> index 1
+}
 
 # motor order used by lerobot's OpenArmFollower for its per-joint kp/kd lists
 HW_MOTOR_ORDER = ["joint_1", "joint_2", "joint_3", "joint_4",
@@ -153,12 +156,14 @@ class hardware(Node):
         self.last_cmd_t = {s: 0.0 for s in self.sides}
         self.t_prev = time.perf_counter()
         self.t_state = 0.0
-        self.free_last_t = float("-inf")
+        self.free_last_t = {s: float("-inf") for s in self.sides}
         self.free_active = {s: False for s in self.sides}
 
         # --- ROS interfaces --------------------------------------------------
         self.create_subscription(JointState, "~/joint_command", self.on_command, 10)
-        self.create_subscription(Bool, "~/free_drive", self.on_free_drive, 10)
+        for s in self.sides:
+            self.create_subscription(Bool, f"~/{s}/free_drive",
+                                lambda msg, s=s: self.on_free_drive(s, msg), 10)
         self.pub_state = self.create_publisher(JointState, "~/joint_states", 10)
         self.create_service(SetBool, "~/enable", self.on_enable)
         self.create_timer(1.0 / self.get_parameter("control_hz").value, self.control_step)
@@ -180,11 +185,11 @@ class hardware(Node):
                 self.grip_open_tgt[s] = float(np.clip(g, 0.0, 1.0))
                 self.last_cmd_t[s] = now
 
-    def on_free_drive(self, msg: Bool):
-        if msg.data:
-            self.free_last_t = time.perf_counter()
-        else:
-            self.free_last_t = float("-inf")
+    def on_free_drive(self, side, msg: Bool):
+       if msg.data:
+           self.free_last_t[side] = time.perf_counter()
+       else:
+           self.free_last_t[side] = float("-inf")
 
     # ---- enable / disable (torque) -----------------------------------------
     def on_enable(self, req: SetBool.Request, res: SetBool.Response):
@@ -265,10 +270,10 @@ class hardware(Node):
         g_span = (g_open - g_closed) or 1.0
         g_step = self.get_parameter("gripper_max_speed_deg").value * dt
 
-        free = (now - self.free_last_t) < self.get_parameter("free_timeout_s").value
+        free_timeout = self.get_parameter("free_timeout_s").value
 
         for s in self.sides:
-            if free:                                     # key held: let the user guide the arm
+            if (now - self.free_last_t[s]) < free_timeout:
                 self._free_step(s)
                 continue
             if self.free_active[s]:                      # key released: hold where it is NOW

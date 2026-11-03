@@ -41,6 +41,8 @@ pregrasp_offset, obstacles ignored).
 import importlib
 import time
 from functools import partial
+from pathlib import Path
+
 
 import numpy as np
 import rclpy
@@ -49,6 +51,7 @@ from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, String
 from std_srvs.srv import SetBool
+
 
 SIDES = ("right", "left")
 FREE_KEYS = ("r", "l", "b")
@@ -62,6 +65,11 @@ OP_LIMITS = {
               5: (-85, 85), 6: (-40, 40), 7: (-80, 80)},
 }
 
+REPO = Path(__file__).resolve().parents[3]
+print(f"REPO: {REPO}")
+DEFAULT_URDF = REPO / "src/openarm_description/assets/robot/openarm_v1.0/urdf/example/v1.urdf"
+print(f"DEFAULT_URDF: {DEFAULT_URDF}")
+
 
 class Control(Node):
     def __init__(self):
@@ -73,13 +81,15 @@ class Control(Node):
         self.declare_parameter("key_topic", "/keys")
         self.declare_parameter("control_hz", 30.0)
         self.declare_parameter("key_timeout_s", 0.3)              # no key msg this recent -> 'none'
-        self.declare_parameter("initial_state", "hold")
+        self.declare_parameter("initial_state", "zero")
         self.declare_parameter("both_mode", "torque_off")         # torque_off | free_drive_both
         # joint-space waypoints (rad), joints 1..7 per arm. Defaults = ik_meshcat 'ready' pose.
         self.declare_parameter("home_right", [0.0, 0.5236, 0.0, 1.3963, 0.0, 0.0, 0.0])
         self.declare_parameter("home_left", [0.0, -0.5236, 0.0, 1.3963, 0.0, 0.0, 0.0])
-        self.declare_parameter("over_table_right", [0.0, 0.5236, 0.0, 1.3963, 0.0, 0.0, 0.0])
-        self.declare_parameter("over_table_left", [0.0, -0.5236, 0.0, 1.3963, 0.0, 0.0, 0.0])
+        self.declare_parameter("over_table_right", [-1.29, 0.0, 0.0, 2.1, 0.0, 0.0, 0.0])
+        self.declare_parameter("over_table_left", [1.29, 0.0, 0.0, 2.1, 0.0, 0.0, 0.0])
+        self.declare_parameter("zero_right", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        self.declare_parameter("zero_left", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
         self.declare_parameter("joint_tol", 0.05)                 # rad: "reached" tolerance
         # target / perception
         self.declare_parameter("target_mode", "per_arm")          # per_arm | shared
@@ -236,6 +246,8 @@ class Control(Node):
             self.st_grab()
         elif s == "emerge":
             self.st_emerge(space_edge, esc_edge)
+        elif s == "zero":
+            self.st_zero(key)
         else:
             self.get_logger().error(f"unknown state {s!r}, going to 'hold'", throttle_duration_sec=2.0)
             self.set_state("hold")
@@ -249,15 +261,32 @@ class Control(Node):
     def st_home(self):
         # up = not done; first raise to the over-table pose, then go home.
         over, home = self._pose("over_table"), self._pose("home")
+        # print("Up done. {}", self.up_done)                              # up = done
         if not self.up_done:
             if not self.reached(over):
                 self.send_joints(over)                       # publish move upward
                 return
-            self.up_done = True                              # up = done
+            self.up_done = True
+            # print("Up done. {}", self.up_done)                              # up = done
         if not self.reached(home):
             self.send_joints(home)                           # publish move to home
             return
         self.set_state("hold")                               # at home -> hold, publish none
+
+    def st_zero(self, key):
+            # up = not done; first raise to the over-table pose, then go home.
+            over, zero = self._pose("over_table"), self._pose("zero")
+            if self.up_done:
+                if not self.reached(over):
+                    self.send_joints(over)                       # publish move upward
+                    return
+                self.up_done = False
+            if not self.reached(zero):
+                self.send_joints(zero)                           # publish move to zero
+                return
+            # print(key)
+            if key == "h":
+                self.set_state("home")                               # at home -> hold, publish none
 
     def st_hold(self, found):
         # publish none
@@ -268,6 +297,8 @@ class Control(Node):
             self.set_state("target found")
 
     def st_freedrive(self, key):
+        if not self.up_done:
+            self.up_done = True # in case zero -> freedrive state
         if self.freestate is None:                           # first tick: latch which key started it
             if key not in FREE_KEYS:
                 self.set_state("hold")                       # nothing held -> nothing to do
@@ -352,7 +383,7 @@ class Control(Node):
             self.set_state(self.prev_state)
         elif esc_edge:                                       # ESC: abort to home
             self.emerge = False
-            self.set_state("home")
+            self.set_state("zero")
         else:
             self.emerge = True
         # publish none (hardware node holds when commands stop)
@@ -363,8 +394,9 @@ class Control(Node):
     def _load_ik(self):
         urdf = self.get_parameter("urdf_path").value
         if not urdf:
-            self.get_logger().warn("param 'urdf_path' is empty: IK disabled, 'target found' and "
-                                   "'reach' will not move the arm.")
+            urdf = DEFAULT_URDF
+        if not Path(urdf).exists():
+            self.get_logger().warn(f"URDF file not found: {urdf}")
             return
         try:
             import pinocchio as pin
@@ -503,8 +535,8 @@ class Control(Node):
             return
         if old == "freedrive":
             self._end_freedrive()
-        if new == "home":
-            self.up_done = False
+        # if new == "home":
+        #     self.up_done = 
         if new != "reach":
             self.close_since = {a: None for a in self.sides}
         self.state = new

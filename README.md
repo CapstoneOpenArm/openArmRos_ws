@@ -31,7 +31,7 @@ source install/setup.bash
 | Hardware | Read/write each joint and gripper value | TESTED | add to launch file |
 | Simulation (rViz) | Collision checking and code confirmation | Not started | Check how to use MuJoCo |
 | Grasping point node | 
-| Control | Overall controlling (`init`, `hold`, `target`, `grab`) | State flow defined | - |
+| Control | Overall controlling + move to IK | `home` `zero` `emerge` TESTED  | `Totarget`  |
 | Speed monitoring (later) | Map distance and `maxRobotSpeed` | Not started | - |
 | Grasp point node |  | Not started | 
 
@@ -86,9 +86,7 @@ ros2 topic pub --once /hardware/joint_states sensor_msgs/msg/JointState "{name: 
 
 ```bash
 sudo ./script/can_up.sh
-ros2 run robot hardware --ros-args \
-    -p arms:=both -p right_port:=can0 -p left_port:=can1 \
-    -p max_joint_speed_deg:=30.0 -p vel_ff:=true
+ros2 run robot hardware --ros-args -p arms:=both -p right_port:=can0 -p left_port:=can1 -p max_joint_speed_deg:=30.0 -p vel_ff:=true
 ```
 Torque on service
 ```bash
@@ -119,6 +117,12 @@ Left arm command + position
 ```bash
 ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_left_joint1, openarm_left_joint2, openarm_left_joint3, openarm_left_joint4, openarm_left_joint5, openarm_left_joint6, openarm_left_joint7, openarm_left_gripper], position: 
 ```
+
+set all 0
+```bash
+ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper, openarm_left_joint1, openarm_left_joint2, openarm_left_joint3, openarm_left_joint4, openarm_left_joint5, openarm_left_joint6, openarm_left_joint7, openarm_left_gripper], position: [0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0]}"
+```
+
 **position**
 
 * zero
@@ -163,7 +167,7 @@ _TBD_
 
 ### Control node
 
-- **States:** `home` : initailize and go to home, `hold`: wait for target, `target-found`: move to offset of gripping point, `reach`: move to the grap point, `grab`: _TBD_ , `emerge`: emerge that not off torque
+- **States:** `home` : initailize and go to home, `hold`: wait for target, `target-found`: move to offset of gripping point, `reach`: move to the grap point, `grab`: _TBD_ , `emerge`: emerge that not off torque, `zero`: 
 
 <details>
 <summary> pseudo code (click to expand)</summary>
@@ -260,12 +264,16 @@ switch state
 - [X] 15/10 Ee pose value format -> in meter from base of robot
 - [ ] 2/11 do the rViz visualization and command through it 2
 - [ ] 2/11 State machine control node code + free drive state 1 -> Generated 
-- [ ] 2/11 find camera pose & orientation 3
-- [ ] 2/11 CV to ROS node 
+- [ ] 2/11 find camera pose & orientation -> later after change camera location
+- [ ] 2/11 CV to ROS node -> told
+- [ ] 4/11 Joint 1 and 2 reZero position now is not equal
+- [ ] freedrive complete
+- [ ] change up pos
 
 ## To Talk 
 - [x] Moving RL: Go to offset position first then grap or straight to the grap postition -> OFFSET POSITION FIRST
 - [ ] Moving RL: IK or RL evaluation -> sim-based only or ??
+- [ ] Moving RL: where home position?? -> up pos or 
 - [ ] Grasp Point RL: output target position&orientation or target robot pose for every joint (NEED TO TRY)
 
 ## Last update
