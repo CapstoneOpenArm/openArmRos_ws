@@ -120,7 +120,7 @@ ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: 
 
 set all 0
 ```bash
-ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper, openarm_left_joint1, openarm_left_joint2, openarm_left_joint3, openarm_left_joint4, openarm_left_joint5, openarm_left_joint6, openarm_left_joint7, openarm_left_gripper], position: [0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 0]}"
+ros2 topic pub --r 2 /hardware/joint_command sensor_msgs/msg/JointState "{name: [openarm_right_joint1, openarm_right_joint2, openarm_right_joint3, openarm_right_joint4, openarm_right_joint5, openarm_right_joint6, openarm_right_joint7, openarm_right_gripper, openarm_left_joint1, openarm_left_joint2, openarm_left_joint3, openarm_left_joint4, openarm_left_joint5, openarm_left_joint6, openarm_left_joint7, openarm_left_gripper], position: [0,0,-0.08,0,0, 0,0,0,0,-0.02, 0,0,0,0,0, 0]}"
 ```
 
 **position**
@@ -194,6 +194,16 @@ switch state
       state = 'hold'
       publish none
 
+  case 'zero'
+    if up = done
+      publish move up pos
+    if reach up pos
+      up = not done
+      publish move zero
+    if key = h
+      state = 'home'
+
+
   case 'hold'
     publish none
     if target-found && not grabbed
@@ -243,7 +253,7 @@ switch state
       state = prev
       emerge = False
     if ESC
-      state = 'home'
+      state = 'zero'
       emerge = False
     else
       emerge = True
@@ -263,12 +273,12 @@ switch state
 - [X] 14/10 better design of robot node and control node (now definition kinda overlap) + where to deploy RL -> done
 - [X] 15/10 Ee pose value format -> in meter from base of robot
 - [ ] 2/11 do the rViz visualization and command through it 2
-- [ ] 2/11 State machine control node code + free drive state 1 -> Generated 
-- [ ] 2/11 find camera pose & orientation -> later after change camera location
+- [X] 2/11 State machine control node code + free drive state 1 -> cannot check control state
+- [ ] 2/11 find camera pose & orientation
 - [ ] 2/11 CV to ROS node -> told
-- [ ] 4/11 Joint 1 and 2 reZero position now is not equal
-- [ ] freedrive complete
-- [ ] change up pos
+- [X] 4/11 Joint 2 and 3 reZero position now is not equal -> joint3 right -0.08  & joint2 left -0.02 in hardware node
+- [X] 4/11 change up pos -> joint 1 
+- [ ] 4/11 gravity compensation -> pinocchio look into
 
 ## To Talk 
 - [x] Moving RL: Go to offset position first then grap or straight to the grap postition -> OFFSET POSITION FIRST
@@ -277,4 +287,4 @@ switch state
 - [ ] Grasp Point RL: output target position&orientation or target robot pose for every joint (NEED TO TRY)
 
 ## Last update
-3/11/2026
+5/11/2026

@@ -27,7 +27,7 @@ class RealSenseViewer(Node):
         super().__init__('realsense_viewer')
 
         # Parameters
-        self.declare_parameter('width', 640)
+        self.declare_parameter('width', 848)
         self.declare_parameter('height', 480)
         self.declare_parameter('fps', 30)
         self.declare_parameter('depth_alpha', 0.03)

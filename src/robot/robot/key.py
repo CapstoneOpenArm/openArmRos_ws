@@ -74,10 +74,10 @@ class Key(Node):
 
         backend = self.get_parameter("backend").value
         self.backend = None
-        if backend in ("auto", "pynput"):
-            self.backend = self._start_pynput()
-            if self.backend is None and backend == "pynput":
-                raise RuntimeError("pynput backend unavailable (needs pip install pynput + X11).")
+        # if backend in ("auto", "pynput"):
+        #     self.backend = self._start_pynput()
+        #     if self.backend is None and backend == "pynput":
+        #         raise RuntimeError("pynput backend unavailable (needs pip install pynput + X11).")
         if self.backend is None:
             self.backend = self._start_terminal()
 
