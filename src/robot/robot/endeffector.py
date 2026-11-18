@@ -61,7 +61,7 @@ class EndEffectorNode(Node):
         self.model = pin.buildModelFromUrdf(urdf)
         self.data = self.model.createData()
         self.q = pin.neutral(self.model)
-        print((f"self.q  = {len(self.q)} DOF: {self.q}"))
+        # print((f"self.q  = {len(self.q)} DOF: {self.q}"))
 
         # root link name = first real frame after "universe"
         root = self.model.frames[1].name if len(self.model.frames) > 1 else "base"
@@ -132,7 +132,7 @@ class EndEffectorNode(Node):
             pose.pose.orientation.y = float(qy)
             pose.pose.orientation.z = float(qz)
             pose.pose.orientation.w = float(qw)
-            print(f"Publishing {s} ee_pose: {round(pose.pose.position.x, 3)}, {round(pose.pose.position.y, 3)}, {round(pose.pose.position.z, 3)}")
+            # print(f"Publishing {s} ee_pose: {round(pose.pose.position.x, 3)}, {round(pose.pose.position.y, 3)}, {round(pose.pose.position.z, 3)}")
             self.pubs[s].publish(pose) 
 
             if self.tf is not None:

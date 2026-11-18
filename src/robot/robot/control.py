@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OpenArm task state machine (home / hold / freedrive / target found / reach / grab / emerge).
+"""OpenArm task state machine (home / hold / freedrive / target found / reach / grab / emerge / zero / demo).
 
 `tick()` is the single main callback; it is your pseudocode, one `switch` per tick.
 Targets arrive as geometry_msgs/PoseStamped; the node solves IK itself (Pinocchio) and
@@ -10,8 +10,12 @@ tick and publish ONE joint command carrying both arms. The state machine is glob
 state); it advances when ALL engaged arms are done, and any engaged arm losing its target
 sends both arms home.
 
+DEMO: press 'd' in 'home' (or 'hold', i.e. at home) -> 'demo' reads the goal end-effector pose of each
+working arm from the parameters demo_pose_right / demo_pose_left, checks it with IK, then hands it to
+'reach' (which steps there with IK and closes the gripper).
+
 Inputs
-    /keys                 std_msgs/String        from free_drive_key: r | l | b | space | esc | none
+    /keys                 std_msgs/String        from free_drive_key: r | l | b | d | space | esc | h | none
     per arm (target_mode = per_arm, default):
       /right/target/found, /left/target/found   std_msgs/Bool
       /right/target/pose,  /left/target/pose    geometry_msgs/PoseStamped  (URDF root frame)
@@ -65,6 +69,11 @@ OP_LIMITS = {
               5: (-85, 85), 6: (-40, 40), 7: (-80, 80)},
 }
 
+DEMO_Target = {
+    "right": [0.35, -0.14, 0.36, 0.5, 0.5, 0.5, 0.5],
+    "left":  [0.35, 0.14, 0.36, 0.5, -0.5, 0.5, -0.5],
+}
+
 REPO = Path(__file__).resolve().parents[3]
 print(f"REPO: {REPO}")
 DEFAULT_URDF = REPO / "src/openarm_description/assets/robot/openarm_v1.0/urdf/example/v1.urdf"
@@ -90,6 +99,12 @@ class Control(Node):
         self.declare_parameter("over_table_left", [1.29, 0.0, 0.0, 2.1, 0.0, 0.0, 0.0])
         self.declare_parameter("zero_right", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
         self.declare_parameter("zero_left", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        # demo state: goal end-effector (grasp frame) pose per arm, in the URDF root frame.
+        #   [x, y, z, qx, qy, qz, qw]   or   [x, y, z, roll, pitch, yaw] (rad).  All zeros = not set.
+        # Read each time the demo state is entered, so `ros2 param set` works between runs.
+        self.declare_parameter("demo_pose_right", DEMO_Target["right"])
+        self.declare_parameter("demo_pose_left", DEMO_Target["left"])
+        self.declare_parameter("demo_ik_iters", 500)              # IK budget for the reachability check
         self.declare_parameter("joint_tol", 0.05)                 # rad: "reached" tolerance
         # target / perception
         self.declare_parameter("target_mode", "per_arm")          # per_arm | shared
@@ -136,6 +151,7 @@ class Control(Node):
         self.up_done = False                                      # 'home': over-table stage done
         self.grabbed = {s: False for s in self.sides}
         self.engaged = []                                         # arms taking part in the current approach
+        self.demo_goal = None                                     # 'demo': {side: {p, R, joints}} once IK is computed
         self.freestate = None                                     # latched r | l | b while in freedrive
         self.key, self.key_t, self.last_key = "none", float("-inf"), "none"
         self.joint_pos = {}
@@ -215,11 +231,16 @@ class Control(Node):
         key = self.current_key(now)
         space_edge = key == "space" and self.last_key != "space"
         esc_edge = key == "esc" and self.last_key != "esc"
+        d_edge = key == "d" and self.last_key != "d"
         self.last_key = key
 
         # if key = r/l/b: state = 'freedrive'   (never while in emergency)
         if key in FREE_KEYS and self.state not in ("freedrive", "emerge"):
             self.set_state("freedrive")
+
+        # if key = d: home -> demo   ('hold' counts: that is where 'home' ends once the pose is reached)
+        if d_edge and self.state in ("hold"):
+            self.set_state("demo")
 
         # if key = space: remember where we were, go to 'emerge'
         if space_edge and self.state != "emerge":
@@ -248,6 +269,8 @@ class Control(Node):
             self.st_emerge(space_edge, esc_edge)
         elif s == "zero":
             self.st_zero(key)
+        elif s == "demo":
+            self.st_demo()
         else:
             self.get_logger().error(f"unknown state {s!r}, going to 'hold'", throttle_duration_sec=2.0)
             self.set_state("hold")
@@ -287,6 +310,85 @@ class Control(Node):
             # print(key)
             if key == "h":
                 self.set_state("home")                               # at home -> hold, publish none
+
+    def st_demo(self):
+        # check library
+        if self.pin is None:
+            self.get_logger().error("demo: IK unavailable (urdf_path / pinocchio), back to 'hold'.")
+            self.set_state("hold")
+            return
+        if not self.get_parameter("track_orientation").value:
+            self._warn_once("demo_orient", "demo: track_orientation is False, so 'reach' will ignore "
+                                           "the demo orientation. Set -p track_orientation:=true.")
+
+        # if target joint not computed: compute IK for target joint
+        if self.demo_goal is None:
+            iters = int(self.get_parameter("demo_ik_iters").value)
+            goals = {}
+            for a in self.work:
+                try:
+                    pose = self._demo_pose(a)                # (position, rotation), None if not set
+                except ValueError as e:
+                    self.get_logger().error(f"demo: {e}")
+                    self.set_state("hold")                   # break
+                    return
+                if pose is None:
+                    continue
+                q = self.q_measured(a)
+                if q is None:
+                    return                                   # still waiting for measured joints
+                p, R = pose
+                q_sol, ok, err = self.solve_ik(a, q, self.pin.SE3(R, p), max_iters=iters)
+                if not ok:                                   # if target joint cannot reach
+                    self._log_unreachable(a, p, q_sol, err)  # logger: which joint position cannot reach
+                    self.set_state("hold")                   # break
+                    return
+                goals[a] = {"p": p, "R": R,
+                            "joints": {f"openarm_{a}_joint{i + 1}": float(q_sol[iq])
+                                       for i, iq in enumerate(self.q_idx[a])}}
+                deg = [round(float(np.rad2deg(q_sol[iq])), 1) for iq in self.q_idx[a]]
+                self.get_logger().info(f"demo: {a} goal {np.round(p, 3).tolist()} -> "
+                                       f"target joints (deg) {deg}")
+            if not goals:
+                self.get_logger().warn("demo: demo_pose_right / demo_pose_left are not set "
+                                       "(all zeros), back to 'hold'.")
+                self.set_state("hold")
+                return
+            self.demo_goal = goals
+
+        cmd = {}
+        for g in self.demo_goal.values():
+            cmd.update(g["joints"])
+
+        # if not reach target joint: pub(target joint command)
+        if not self.reached(cmd):
+            self.send_joints(cmd)
+            return
+
+        # else: state = 'reach'  (hand each pose over as that arm's target)
+        for a, g in self.demo_goal.items():
+            off = np.array(self.get_parameter(f"target_offset_{a}").value)
+            self.target[a] = self._make_target(g["p"] - off, g["R"])   # reach adds the offset back
+            self.grabbed[a] = False
+        self.engaged = list(self.demo_goal)
+        self.set_state("hold")
+
+    def _log_unreachable(self, side, p, q, err):
+        """Say which joints of `side` stopped at a limit in the closest IK solution."""
+        lo, hi = self.model.lowerPositionLimit, self.model.upperPositionLimit
+        tol = 1e-3
+        stuck = []
+        for i, iq in enumerate(self.q_idx[side], start=1):
+            if q[iq] <= lo[iq] + tol:
+                stuck.append(f"joint{i} at lower limit ({np.rad2deg(lo[iq]):.0f} deg)")
+            elif q[iq] >= hi[iq] - tol:
+                stuck.append(f"joint{i} at upper limit ({np.rad2deg(hi[iq]):.0f} deg)")
+        closest = [round(float(np.rad2deg(q[iq])), 1) for iq in self.q_idx[side]]
+        why = ("joints that cannot go further: " + ", ".join(stuck)) if stuck else \
+              "no joint is at a limit, so the pose is out of reach or near a singularity"
+        self.get_logger().error(f"demo: {side} arm cannot reach {np.round(p, 3).tolist()} "
+                                f"(IK error {err:.3f}); {why}. Closest joints (deg) {closest}. "
+                                f"Back to 'hold'.")
 
     def st_hold(self, found):
         # publish none
@@ -520,6 +622,30 @@ class Control(Node):
         return self.pin.Quaternion(o.w, o.x, o.y, o.z).normalized().toRotationMatrix() \
             if self.pin else np.eye(3)
 
+    def _demo_pose(self, side):
+        """demo_pose_<side> -> (position, rotation) in the base frame, or None when unset."""
+        v = [float(x) for x in self.get_parameter(f"demo_pose_{side}").value]
+        if not any(v):
+            return None
+        if len(v) == 6:                                      # x y z roll pitch yaw (rad)
+            R = self.pin.rpy.rpyToMatrix(v[3], v[4], v[5])
+        elif len(v) == 7:                                    # x y z qx qy qz qw
+            R = self.pin.Quaternion(v[6], v[3], v[4], v[5]).normalized().toRotationMatrix()
+        else:
+            raise ValueError(f"demo_pose_{side} needs 6 (xyz+rpy) or 7 (xyz+quaternion) values, "
+                             f"got {len(v)}")
+        return np.array(v[:3]), R
+
+    def _make_target(self, p, R):
+        msg = PoseStamped()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = self.base_frame
+        msg.pose.position.x, msg.pose.position.y, msg.pose.position.z = (float(x) for x in p)
+        q = self.pin.Quaternion(R).normalized()
+        msg.pose.orientation.x, msg.pose.orientation.y = float(q.x), float(q.y)
+        msg.pose.orientation.z, msg.pose.orientation.w = float(q.z), float(q.w)
+        return msg
+
     def _check_frame(self, msg):
         fid = msg.header.frame_id
         if self.pin and fid and fid != self.base_frame:
@@ -537,6 +663,8 @@ class Control(Node):
             self._end_freedrive()
         # if new == "home":
         #     self.up_done = 
+        if new == "demo":
+            self.demo_goal = None                            # recompute IK every time demo is entered
         if new != "reach":
             self.close_since = {a: None for a in self.sides}
         self.state = new

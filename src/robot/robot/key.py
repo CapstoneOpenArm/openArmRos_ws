@@ -43,10 +43,10 @@ import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
 
-ACTIONS = ("esc", "space", "b", "r", "l", "h")                 # priority order, highest first
+ACTIONS = ("esc", "space", "b", "r", "l", "h", "d")                 # priority order, highest first
 PARAM_FOR = {"esc": "key_esc", "space": "key_space", "b": "key_both",
-             "r": "key_right", "l": "key_left", "h": "key_home"}
-DEFAULT_KEY = {"esc": "esc", "space": "space", "b": "b", "r": "r", "l": "l", "h": "h"}
+             "r": "key_right", "l": "key_left", "h": "key_home", "d": "key_demo"}
+DEFAULT_KEY = {"esc": "esc", "space": "space", "b": "b", "r": "r", "l": "l", "h": "h", "d": "d"}
 
 
 class Key(Node):

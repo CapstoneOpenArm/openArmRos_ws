@@ -31,6 +31,7 @@ source install/setup.bash
 | Hardware | Read/write each joint and gripper value | TESTED | add to launch file |
 | Simulation (rViz) | Collision checking and code confirmation | Not started | Check how to use MuJoCo |
 | Grasping point node | 
+| emergence key node | recieving input from keyboard | DONE | - |
 | Control | Overall controlling + move to IK | `home` `zero` `emerge` TESTED  | `Totarget`  |
 | Speed monitoring (later) | Map distance and `maxRobotSpeed` | Not started | - |
 | Grasp point node |  | Not started | 
@@ -168,7 +169,44 @@ _TBD_
 ### Control node
 
 - **States:** `home` : initailize and go to home, `hold`: wait for target, `target-found`: move to offset of gripping point, `reach`: move to the grap point, `grab`: _TBD_ , `emerge`: emerge that not off torque, `zero`: 
+- **demo pose**
 
+left
+```
+  position:
+    x: 0.3037572218103128
+    y: 0.17135167968696227
+    z: 0.3204747724275709
+  orientation:
+    x: 0.5771303174098028
+    y: -0.44399302498651744
+    z: 0.5057933304989032
+    w: -0.4625623172207279
+
+
+    #ideal 
+    [0.25, 0.15, 0.5, 0, -0.707, 0.707, 0]
+    DEMO_POSE = {
+    "right": [0.2, -0.15, 0.5, 0.0, 0.707, 0.707, 0.0],
+    "left":  [0.2, 0.15, 0.5, 0.0, -0.707, 0.707, 0.0],
+}
+```
+
+right
+```
+  position:
+    x: 0.34083273897721944
+    y: -0.11402833226610591
+    z: 0.34168828124704864
+  orientation:
+    x: 0.5092026704951522
+    y: 0.5340922342954715
+    z: 0.5072239165147102
+    w: 0.44517639665794856
+
+    #ideal 
+    [0.25, -0.15, 0.5, 0, -0.707, -0.707, 0]
+```
 <details>
 <summary> pseudo code (click to expand)</summary>
 
@@ -268,23 +306,27 @@ switch state
 - [X] 7/10 Check forward kinematics (pinnocchio) (TESTED NOT CHECK IN DETAIL)
 - [X] 7/10 Check how to command joint motor positions directly
 - [X] 14/10 Test hardware node with interrupt during movement -> if joint command change 
-- [ ] 14/10 add launch file
+- [X] 14/10 add launch file
 - [X] 14/10 study how to use mujoco with ROS2 -> use RVIS for checking
 - [X] 14/10 better design of robot node and control node (now definition kinda overlap) + where to deploy RL -> done
 - [X] 15/10 Ee pose value format -> in meter from base of robot
 - [ ] 2/11 do the rViz visualization and command through it 2
 - [X] 2/11 State machine control node code + free drive state 1 -> cannot check control state
 - [ ] 2/11 find camera pose & orientation
-- [ ] 2/11 CV to ROS node -> told
+- [-] 2/11 CV to ROS node -> told wait
 - [X] 4/11 Joint 2 and 3 reZero position now is not equal -> joint3 right -0.08  & joint2 left -0.02 in hardware node
 - [X] 4/11 change up pos -> joint 1 
-- [ ] 4/11 gravity compensation -> pinocchio look into
+- [ ] 4/11 gravity compensation -> pinocchio look into (maybe later)
+- [ ] 17/11 review motor torque and gripper specification
+- [ ] 17/11 read motor torque from hardward
+- [ ] 17/11 grap demo pose finding
+- [ ] 17/11 grap demo running
 
 ## To Talk 
 - [x] Moving RL: Go to offset position first then grap or straight to the grap postition -> OFFSET POSITION FIRST
 - [ ] Moving RL: IK or RL evaluation -> sim-based only or ??
 - [ ] Moving RL: where home position?? -> up pos or 
-- [ ] Grasp Point RL: output target position&orientation or target robot pose for every joint (NEED TO TRY)
+- [X] Grasp Point RL: output target position&orientation or target robot pose for every joint (NEED TO TRY) -> only target pos and orientation
 
 ## Last update
-5/11/2026
+17/11/2026
