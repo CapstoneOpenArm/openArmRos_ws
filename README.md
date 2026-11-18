@@ -26,15 +26,26 @@ source install/setup.bash
 
 | Node | Purpose | Current status | Next step |
 |------|---------|----------------|-----------|
-| Camera | Camera recieve and process | In progress: spin and display | Add to launch file, Wait for CV from Prim |
-| End Effector | Find endeffector from FK relative to origin at robot base in meter | DONE | add to launch file |
-| Hardware | Read/write each joint and gripper value | TESTED | add to launch file |
+| Camera | Camera recieve and process | In progress: spin and display | Wait for CV from Prim |
+| End Effector | Find endeffector from FK relative to origin at robot base in meter | DONE | check correctness |
+| Hardware | Read/write each joint and gripper value | DONE | Check torque of motor |
 | Simulation (rViz) | Collision checking and code confirmation | Not started | Check how to use MuJoCo |
-| Grasping point node | 
+| Grasp point node | 
 | emergence key node | recieving input from keyboard | DONE | - |
-| Control | Overall controlling + move to IK | `home` `zero` `emerge` TESTED  | `Totarget`  |
+| Control | Overall controlling + move to IK | `home` `zero` `emerge` `demo` `reach` TESTED  | `Totarget`  |
 | Speed monitoring (later) | Map distance and `maxRobotSpeed` | Not started | - |
-| Grasp point node |  | Not started | 
+
+
+## COMMAND FOR RUNNING ALL NODES - each in terminal
+```
+# launch hardware related node
+ros2 launch robot handware_launch.py
+# run emergency button (keyboard space bar)
+ros2 run robot key 
+# control node run
+ros2 run robot control
+ros2 run robot control --ros-args -p mode:='d' # for run demo after home 
+```
 
 ## Node planning, command and requirement
 
@@ -169,46 +180,13 @@ _TBD_
 ### Control node
 
 - **States:** `home` : initailize and go to home, `hold`: wait for target, `target-found`: move to offset of gripping point, `reach`: move to the grap point, `grab`: _TBD_ , `emerge`: emerge that not off torque, `zero`: 
-- **demo pose**
-
-left
-```
-  position:
-    x: 0.3037572218103128
-    y: 0.17135167968696227
-    z: 0.3204747724275709
-  orientation:
-    x: 0.5771303174098028
-    y: -0.44399302498651744
-    z: 0.5057933304989032
-    w: -0.4625623172207279
 
 
-    #ideal 
-    [0.25, 0.15, 0.5, 0, -0.707, 0.707, 0]
-    DEMO_POSE = {
-    "right": [0.2, -0.15, 0.5, 0.0, 0.707, 0.707, 0.0],
-    "left":  [0.2, 0.15, 0.5, 0.0, -0.707, 0.707, 0.0],
-}
-```
 
-right
-```
-  position:
-    x: 0.34083273897721944
-    y: -0.11402833226610591
-    z: 0.34168828124704864
-  orientation:
-    x: 0.5092026704951522
-    y: 0.5340922342954715
-    z: 0.5072239165147102
-    w: 0.44517639665794856
 
-    #ideal 
-    [0.25, -0.15, 0.5, 0, -0.707, -0.707, 0]
-```
+
 <details>
-<summary> pseudo code (click to expand)</summary>
+<summary> pseudo code at first(click to expand)</summary>
 
 ```bash
 get key
@@ -319,8 +297,8 @@ switch state
 - [ ] 4/11 gravity compensation -> pinocchio look into (maybe later)
 - [ ] 17/11 review motor torque and gripper specification
 - [ ] 17/11 read motor torque from hardward
-- [ ] 17/11 grap demo pose finding
-- [ ] 17/11 grap demo running
+- [X] 17/11 grap demo pose finding
+- [X] 17/11 grap demo running
 
 ## To Talk 
 - [x] Moving RL: Go to offset position first then grap or straight to the grap postition -> OFFSET POSITION FIRST

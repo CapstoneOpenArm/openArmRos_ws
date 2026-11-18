@@ -55,12 +55,6 @@ def generate_launch_description():
             name='realsense_viewer',
         ),   
 
-        Node(
-            package='robot',
-            executable='qtod',
-            name='qtod',
-        ),
-
         ExecuteProcess(
             cmd=[[
                 FindExecutable(name='ros2'),
