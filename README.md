@@ -39,7 +39,7 @@ source install/setup.bash
 ## COMMAND FOR RUNNING ALL NODES - each in terminal
 ```
 # launch hardware related node
-ros2 launch robot handware_launch.py
+ros2 launch robot hardware_launch.py
 # run emergency button (keyboard space bar)
 ros2 run robot key 
 # control node run
