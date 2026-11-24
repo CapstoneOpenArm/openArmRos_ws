@@ -43,17 +43,18 @@ def generate_launch_description():
             executable='endeffector',
             name='endeffector',
         ),
+        
         # Node(
         #     package='robot',
         #     executable='control',
         #     name='control',
         # ),
 
-        Node(
-            package='camera',
-            executable='realsense_viewer',
-            name='realsense_viewer',
-        ),   
+        # Node(
+        #     package='camera',
+        #     executable='realsense_viewer',
+        #     name='realsense_viewer',
+        # ),   
 
         ExecuteProcess(
             cmd=[[
@@ -63,26 +64,9 @@ def generate_launch_description():
             shell=True,
             output='screen',
         ),
-        # ros2 service call /hardware/enable std_srvs/srv/SetBool "{data: true}"
-
     ])
     return ld
 
-# ld = LaunchDescription([
-#       Node(
-#           package='robot',
-#           executable='hardware',
-#           name='ToRobot',
-#           parameters=[{
-#               'arms': 'both', 
-#               'right_port': 'can0', 
-#               'left_port': 'can1', 
-#               'max_joint_speed_deg': 30.0, 
-#               'vel_ff': True
-#           }],
-#       )
-#           ])
-# return ld
 
 
     
