@@ -21,7 +21,7 @@ OP_LIMITS = {
 # [x, y, z, qx, qy, qz, qw] or [x, y, z, roll, pitch, yaw] (rad) of the grasp frame relative to the URDF root frame
 DEMO_Target = {
     "right": [0.35, -0.14, 0.36, 0.5, 0.5, 0.5, 0.5],
-    "left":  [0.35, 0.14, 0.36, 0.5, -0.5, 0.5, -0.5],
+    "left":  [0.35, 0.14, 0.40, 0.5, -0.5, 0.5, -0.5],
 }
 
 # joint 1-7

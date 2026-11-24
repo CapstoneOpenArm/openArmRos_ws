@@ -26,6 +26,8 @@ class IKMixin:
             self.get_logger().error(f"cannot import pinocchio ({e!r}): IK disabled.")
             return
         model = pin.buildModelFromUrdf(urdf)
+        self.get_logger().info(f"URDF loaded from {urdf}")
+
 
         def clamp(name, lo_deg, hi_deg):
             if model.existJointName(name):

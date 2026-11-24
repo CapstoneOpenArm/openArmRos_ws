@@ -51,6 +51,7 @@ from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, String
 from std_srvs.srv import SetBool
 
+# print('done')
 from .package.control_config import FREE_KEYS, SIDES, declare_parameters
 from .package.control_io import IOMixin
 from .package.control_ik import IKMixin
@@ -115,6 +116,8 @@ class Control(IOMixin, TorqueMixin, IKMixin, BasicStatesMixin, TaskStatesMixin, 
 
         self.pin = None
         self._load_ik()
+        if self.pin is not None:
+            self.get_logger().info("DONE loading IK")
         self.policy_fn = self._load_policy(self.get_parameter("policy").value)
         if self._pose("over_table") == self._pose("home"):
             self.get_logger().warn("over_table_* equals home_*: the 'move upward' stage is a no-op. "

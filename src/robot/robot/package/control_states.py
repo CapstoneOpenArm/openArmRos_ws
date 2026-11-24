@@ -84,7 +84,7 @@ class BasicStatesMixin:
         # _TBD_ : lift / verify grasp / place ... For now just hold and remember it.
         for a in self.engaged:
             self.grabbed[a] = True
-        self._warn_once("grab", "state 'grab' is TBD: holding. Space then ESC sends it home.")
+        self._warn_once("grab", "state 'grab' is TBD: holding. Space to send it home.")
 
     def st_emerge(self, space_edge, esc_edge):
         if space_edge:                                       # space again: resume
