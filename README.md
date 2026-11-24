@@ -299,21 +299,21 @@ switch state
 - [ ] 17/11 read motor torque from hardward 3
 - [X] 17/11 grap demo pose finding
 - [X] 17/11 grap demo running
-- [ ] 24/11 migrate code from grip 1
+- [X] 24/11 migrate code from grip 1 -> grasp point generated cannot test wait for trained policy, IK sorry I don't think I can
 - [ ] 24/11 prepare code for open arm mini teleop 4
 <!-- - [ ] 24/11 made hardward node run on Jetson  -->
-- [ ] 24/11 seperate emergence button
+- [ ] 24/11 seperate emergence button (laterX2)
 
 ### Teleop openarm mini 
-- [ ] 24/11 finish ordering DC power supply 2
-- [ ] 24/11 check how to power 
-- [ ] 24/11 Invoice ask
+- [X] 24/11 finish ordering DC power supply -> EIC robbing
+- [X] 24/11 check how to power -> power supply / 7.5 V DC
+- [X] 24/11 Invoice ask -> asked but not yet recieved
 
- 
+  
 ## To Talk 
 - [x] Moving RL: Go to offset position first then grap or straight to the grap postition -> OFFSET POSITION FIRST
-- [ ] Moving RL: IK or RL evaluation -> sim-based only or ??
-- [ ] Moving RL: where home position?? -> up pos or 
+<!-- - [ ] Moving RL: IK or RL evaluation -> sim-based only or ?? -->
+- [X] Moving RL: where home position?? -> up pos or 
 - [X] Grasp Point RL: output target position&orientation or target robot pose for every joint (NEED TO TRY) -> only target pos and orientation
 
 ## Last update
