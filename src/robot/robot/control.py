@@ -10,9 +10,13 @@ tick and publish ONE joint command carrying both arms. The state machine is glob
 state); it advances when ALL engaged arms are done, and any engaged arm losing its target
 sends both arms home.
 
-DEMO: press 'd' in 'home' (or 'hold', i.e. at home) -> 'demo' reads the goal end-effector pose of each
-working arm from the parameters demo_target_right / demo_target_left, goes to a stand-off point
-`reach_offset` m back along the target's approach axis, then hands it to 'reach'.
+RUN MODES (parameter `mode`, change live with `ros2 param set /control mode IK`):
+  d   in 'hold' wait `demo_wait_s` for a reported target. None came -> go to the demo pose
+      (demo_target_right / demo_target_left) by IK, otherwise go to the reported target by IK.
+  IK  go to the reported target by IK, only when a target is found.
+  RL  go to the reported target with the RL policy (`policy` = "pkg.module:function"), only when found.
+All modes first go to a stand-off point `reach_offset` m back along the target's approach axis
+('target found'), then 'reach' closes in and grasps. New modes: see MODES in package/control_config.py.
 
 Inputs
     /keys                 std_msgs/String        from free_drive_key: r | l | b | d | space | esc | h | none
@@ -51,16 +55,16 @@ from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, String
 from std_srvs.srv import SetBool
 
-# print('done')
 from .package.control_config import FREE_KEYS, SIDES, declare_parameters
 from .package.control_io import IOMixin
 from .package.control_ik import IKMixin
+from .package.control_modes import ModeMixin
 from .package.control_states import BasicStatesMixin
 from .package.control_task import TaskStatesMixin
 from .package.control_torque import TorqueMixin
 
 
-class Control(IOMixin, TorqueMixin, IKMixin, BasicStatesMixin, TaskStatesMixin, Node):
+class Control(IOMixin, TorqueMixin, IKMixin, ModeMixin, BasicStatesMixin, TaskStatesMixin, Node):
     """The node: ROS wiring, the `tick()` state machine and `set_state()`.
 
     Everything else lives in mixins, one file each, in the package/ folder:
@@ -91,7 +95,9 @@ class Control(IOMixin, TorqueMixin, IKMixin, BasicStatesMixin, TaskStatesMixin, 
         self.up_done = False                                      # 'home': over-table stage done
         self.grabbed = {s: False for s in self.sides}
         self.engaged = []                                         # arms taking part in the current approach
-        self.demo_goal = None                                     # 'demo': {side: {p, R, joints}} once IK is computed
+        self.stand_goal = {s: None for s in self.sides}           # 'target found': stand-off joints, solved once per entry
+        self.target_src = {s: None for s in self.sides}           # "perception" | "demo" (who set self.target[side])
+        self.hold_since = time.perf_counter()                     # mode 'd': when the wait for a target began
         self.freestate = None                                     # latched r | l | b while in freedrive
         self.key, self.key_t, self.last_key = "none", float("-inf"), "none"
         self.joint_pos = {}
@@ -116,8 +122,6 @@ class Control(IOMixin, TorqueMixin, IKMixin, BasicStatesMixin, TaskStatesMixin, 
 
         self.pin = None
         self._load_ik()
-        if self.pin is not None:
-            self.get_logger().info("DONE loading IK")
         self.policy_fn = self._load_policy(self.get_parameter("policy").value)
         if self._pose("over_table") == self._pose("home"):
             self.get_logger().warn("over_table_* equals home_*: the 'move upward' stage is a no-op. "
@@ -166,17 +170,13 @@ class Control(IOMixin, TorqueMixin, IKMixin, BasicStatesMixin, TaskStatesMixin, 
         key = self.current_key(now)
         space_edge = key == "space" and self.last_key != "space"
         esc_edge = key == "esc" and self.last_key != "esc"
-        d_edge = key == "d" and self.last_key != "d"
+        # d_edge = key == "d" and self.last_key != "d"
         self.last_key = key
 
         # if key = r/l/b: state = 'freedrive'   (never while in emergency)
         if key in FREE_KEYS and self.state not in ("freedrive", "emerge"):
             self.set_state("freedrive")
 
-        mode = self.get_parameter("mode").value
-        # if key = d: home -> demo   ('hold' counts: that is where 'home' ends once the pose is reached)
-        if mode == 'd' and self.state == "hold" and d_edge:
-            self.set_state("demo")
 
         # if key = space: remember where we were, go to 'emerge'
         if space_edge and self.state != "emerge":
@@ -205,8 +205,6 @@ class Control(IOMixin, TorqueMixin, IKMixin, BasicStatesMixin, TaskStatesMixin, 
             self.st_emerge(space_edge, esc_edge)
         elif s == "zero":
             self.st_zero(key)
-        elif s == "demo":
-            self.st_demo()
         else:
             self.get_logger().error(f"unknown state {s!r}, going to 'hold'", throttle_duration_sec=2.0)
             self.set_state("hold")
@@ -225,8 +223,10 @@ class Control(IOMixin, TorqueMixin, IKMixin, BasicStatesMixin, TaskStatesMixin, 
             self._end_freedrive()
         # if new == "home":
         #     self.up_done =
-        if new == "demo":
-            self.demo_goal = None                            # recompute IK every time demo is entered
+        if new == "hold":
+            self.hold_since = time.perf_counter()            # mode 'd': the wait for a target starts now
+        if new == "target found":
+            self.stand_goal = {a: None for a in self.sides}  # re-solve the stand-off IK on every entry
         if new == "zero":
             self.zero_phase = None                           # decide again (over z = 0.15?) on entry
         if new == "reach":

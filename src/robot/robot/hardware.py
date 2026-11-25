@@ -344,7 +344,7 @@ class hardware(Node):
     def publish_state(self, g_closed, g_span):
         msg = JointState()
         msg.header.stamp = self.get_clock().now().to_msg()
-        names, positions = [], []
+        names, positions, efforts = [], [], []
         for s in self.sides:
             try:
                 obs = self.followers[s].get_observation()
@@ -356,12 +356,15 @@ class hardware(Node):
             q = q_from_hw(s, obs)
             names += [f"openarm_{s}_joint{i}" for i in range(1, 8)]
             positions += [float(v) for v in q]
+            efforts += [HW_JOINT_SIGN[s][k] * float(obs.get(f"joint_{k + 1}.torque", 0.0)) for k in range(7)]
             g = float(obs.get("gripper.pos", self.grip_deg[s]))
             names.append(f"openarm_{s}_gripper")
             positions.append(float(np.clip((g - g_closed) / g_span, 0.0, 1.0)))
+            efforts.append(float(obs.get("gripper.torque", 0.0)))   # same order as names (gripper last)
         if names:
             msg.name = names
             msg.position = positions
+            msg.effort = efforts 
             self.pub_state.publish(msg)
 
 

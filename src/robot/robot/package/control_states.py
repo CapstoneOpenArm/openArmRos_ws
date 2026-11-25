@@ -1,8 +1,10 @@
 """Housekeeping states: home, zero, hold, freedrive, grab, emerge."""
 
+import time
+
 from std_msgs.msg import Bool
 
-from .control_config import FREE_KEYS
+from .control_config import FREE_KEYS, MODES
 
 
 class BasicStatesMixin:
@@ -54,11 +56,24 @@ class BasicStatesMixin:
 
     def st_hold(self, found):
         # publish none
+        mode = self._mode()
+        if mode is None:
+            return                                           # unknown / unusable mode: stay idle
+        now = time.perf_counter()
         pending = [a for a in self.work if not self.grabbed[a]]
         ready = [a for a in pending if found[a]]
+        if ready:
+            self.hold_since = now                            # a target was seen: restart the demo wait
         if ready and (not self.get_parameter("require_all").value or len(ready) == len(pending)):
             self.engaged = ready                             # these arms approach TOGETHER
+            for a in ready:
+                self.target_src[a] = "perception"
             self.set_state("target found")
+            return
+        # nothing reported: mode 'd' falls back to the demo pose after demo_wait_s
+        if MODES[mode]["demo_fallback"] and not ready \
+                and now - self.hold_since >= self.get_parameter("demo_wait_s").value:
+            self.start_demo()
 
     def st_freedrive(self, key):
         if not self.up_done:
@@ -84,7 +99,7 @@ class BasicStatesMixin:
         # _TBD_ : lift / verify grasp / place ... For now just hold and remember it.
         for a in self.engaged:
             self.grabbed[a] = True
-        self._warn_once("grab", "state 'grab' is TBD: holding. Space to send it home.")
+        self._warn_once("grab", "state 'grab' is TBD: holding. Space then ESC sends it home.")
 
     def st_emerge(self, space_edge, esc_edge):
         if space_edge:                                       # space again: resume

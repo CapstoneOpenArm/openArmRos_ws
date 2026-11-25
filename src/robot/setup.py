@@ -41,6 +41,7 @@ setup(
             'key = robot.key:main',
             # 'qtod = robot.qtod:main',
             'grasppoint = robot.grasppoint:main',
+            'torque_reader = robot.torque_reader:main',
         ],
     },
 )

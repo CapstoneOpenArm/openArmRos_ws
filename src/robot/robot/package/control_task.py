@@ -4,94 +4,94 @@ import time
 
 import numpy as np
 
+from .control_config import MODES
+
 
 class TaskStatesMixin:
     """The grasping task: demo, target found and reach (with its open/approach/close/check phases)."""
 
-    def st_demo(self):
-        # check library
+    def start_demo(self):
+        """Demo = the same approach as a perception target: turn demo_target_<side> into ordinary
+        targets, then hand over to 'target found' (called from tick() when mode == 'd' in 'hold')."""
         if self.pin is None:
-            self.get_logger().error("demo: IK unavailable (urdf_path / pinocchio), back to 'hold'.")
-            self.set_state("hold")
+            self.get_logger().error("demo: IK unavailable (urdf_path / pinocchio), staying in 'hold'.")
             return
-        if not self.get_parameter("track_orientation").value:
-            self._warn_once("demo_orient", "demo: track_orientation is False, so 'reach' will ignore "
-                                           "the demo orientation. Set -p track_orientation:=true.")
-
-        # if stand-off joints not computed: compute IK for the point `reach_offset` m back from the target
-        # along the target's approach (z) axis
-        if self.demo_goal is None:
-            iters = int(self.get_parameter("demo_ik_iters").value)
-            goals = {}
-            for a in self.work:
-                try:
-                    tgt = self._demo_target(a)               # (position, rotation), None if not set
-                except ValueError as e:
-                    self.get_logger().error(f"demo: {e}")
-                    self.set_state("hold")                   # break
-                    return
-                if tgt is None:
-                    continue
-                p_t, R_t = tgt
-                p_stand = self._cal_offset(p_t, R_t)
-                res = self.compute_ik(a, (p_stand, R_t), max_iters=iters)
-                if res is None:
-                    return                                   # waiting for the measured joints
-                q_sol, ok, err, rad = res
-                if not ok:                                   # if stand-off point cannot be reached
-                    self._log_unreachable(a, p_stand, q_sol, err)
-                    self.set_state("hold")                   # break
-                    return
-                goals[a] = {"target": (p_t, R_t), "stand": p_stand, "rad": rad,
-                            "joints": {f"openarm_{a}_joint{i + 1}": float(q_sol[iq])
-                                       for i, iq in enumerate(self.q_idx[a])}}
-                self.get_logger().info(f"demo: {a} target {np.round(p_t, 3).tolist()}, stand-off "
-                                       f"{np.round(p_stand, 3).tolist()} -> joints (rad) "
-                                       f"{[round(v, 3) for v in rad]}")
-            if not goals:
-                self.get_logger().warn("demo: demo_target_right / demo_target_left are not set "
-                                       "(all zeros), back to 'hold'.")
-                self.set_state("hold")
+        engaged = []
+        for a in self.work:
+            try:
+                tgt = self._demo_target(a)                   # (position, rotation), None if not set
+            except ValueError as e:
+                self.get_logger().error(f"demo: {e}")
                 return
-            for a, g in goals.items():
-                self._set_offset_param(a, g["rad"])
-            self.demo_goal = goals
-
-        cmd = {}                                             # stand-off joints of the arms in this demo only
-        for g in self.demo_goal.values():
-            cmd.update(g["joints"])
-        self.prev_offset_pos = cmd
-        # if not reach stand-off joints: pub(joint command)
-        if not self.reached(cmd):
-            self.send_joints(cmd)
-            return
-
-        # else: state = 'reach'  (the demo target becomes that arm's target)
-        for a, g in self.demo_goal.items():
-            off = np.array(self.get_parameter(f"target_offset_{a}").value)
-            self.target[a] = self._make_target(g["target"][0] - off, g["target"][1])
+            if tgt is None:
+                continue
+            self.target[a] = self._make_target(*tgt)         # PoseStamped, same type perception sends
+            self.target_src[a] = "demo"                      # no perception 'found' flag for this one
             self.grabbed[a] = False
-        self.engaged = list(self.demo_goal)
-        # self.get_logger().info(f"Previous state: {self.prev_state}")
-        self.set_state("reach")
+            engaged.append(a)
+        if not engaged:
+            self._warn_once("demo_unset", "demo: demo_target_right / demo_target_left are not set "
+                                          "(all zeros), staying in 'hold'.")
+            return
+        self.engaged = engaged
+        self.set_state("target found")
 
     def st_target_found(self, found):
-        if not self.engaged or any(not found[a] or self.target[a] is None for a in self.engaged):
-            self.set_state("home")                           # an engaged target is gone -> both arms home
+        spec = MODES.get(self._mode() or "")
+        if spec is None:                                     # mode changed to something unusable meanwhile
+            self.set_state("hold")
             return
+        # a perception target that disappeared sends both arms home (demo targets have no flag)
+        lost = [a for a in self.engaged
+                if self.target[a] is None or (self.target_src[a] == "perception" and not found[a])]
+        if not self.engaged or lost:
+            self.set_state("home")
+            return
+        approach = getattr(self, spec["approach"])           # the MODE decides how an arm goes to its target
         cmd, all_done = {}, True
-        for a in self.engaged:                               # every engaged arm steps on every tick
-            if self.policy_fn is not None:                   # joint = policy(target, obstacle, jointState)
-                c, done = self.policy_fn(a, self.target[a], self.obstacles, dict(self.joint_pos))
-            else:                                            # built-in: IK to a pre-grasp pose
-                c, done = self.default_policy(a)
+        for a in self.engaged:                               # every engaged arm, same tick
+            c, done = approach(a)
+            if self.state != "target found":                 # approach gave up (unreachable / policy error)
+                return
             if c:
                 cmd.update(c)
             all_done = all_done and bool(done)
         if cmd:
             self.send_joints(cmd)                            # ONE message, both arms
-        if all_done:                                         # policy-said-done (all engaged arms)
+        if all_done:                                         # every engaged arm has arrived
+            self._remember_stand_off()
             self.set_state("reach")
+
+    def _stand_off_step(self, side):
+        """Stand-off point = target (+ target_offset) moved `reach_offset` m back along its approach (z) axis.
+
+        IK is solved ONCE per entry, then those joints are commanded until reached.
+        Returns (joint_cmd | None, done)."""
+        goal = self.stand_goal[side]
+        if goal is None:
+            tgt = self.target[side]
+            p_goal = self._target_pos(tgt) + np.array(self.get_parameter(f"target_offset_{side}").value)
+            R_t = self._target_rot(tgt)
+            p_stand = self._cal_offset(p_goal, R_t)
+            iters = int(self.get_parameter("demo_ik_iters").value)
+            res = self.compute_ik(side, (p_stand, R_t), max_iters=iters)
+            if res is None:
+                return None, False                           # waiting for the measured joints
+            q_sol, ok, err, rad = res
+            if not ok:                                       # stand-off point cannot be reached
+                self._log_unreachable(side, p_stand, q_sol, err)
+                self.set_state("hold")
+                return None, False
+            goal = {f"openarm_{side}_joint{i + 1}": float(q_sol[iq])
+                    for i, iq in enumerate(self.q_idx[side])}
+            self.stand_goal[side] = goal
+            self._set_offset_param(side, rad)
+            self.get_logger().info(f"approach: {side} target {np.round(p_goal, 3).tolist()}, stand-off "
+                                   f"{np.round(p_stand, 3).tolist()} -> joints (rad) "
+                                   f"{[round(v, 3) for v in rad]}")
+        if self.reached(goal):
+            return None, True
+        return goal, False
 
     def st_reach(self):
         if not self.engaged:

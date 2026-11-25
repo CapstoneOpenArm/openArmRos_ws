@@ -21,7 +21,7 @@ OP_LIMITS = {
 # [x, y, z, qx, qy, qz, qw] or [x, y, z, roll, pitch, yaw] (rad) of the grasp frame relative to the URDF root frame
 DEMO_Target = {
     "right": [0.35, -0.14, 0.36, 0.5, 0.5, 0.5, 0.5],
-    "left":  [0.35, 0.14, 0.40, 0.5, -0.5, 0.5, -0.5],
+    "left":  [0.35, 0.14, 0.36, 0.5, -0.5, 0.5, -0.5],
 }
 
 # joint 1-7
@@ -46,6 +46,15 @@ OVER_TABLE = {
 #  [0, 0, 0, 1.2, 0, 0.6, 0.0]
 OFFSET = 0.1 # stop at this distance from the target (m) before closing the gripper
 
+# Run modes (parameter `mode`). To add a mode: add a row here and write its `approach` method in
+# control_modes.py (signature (side) -> (joint_cmd | None, done), like _stand_off_step).
+MODES = {
+    # name   fall back to the demo pose when no target is reported?   method that moves an arm to its target   needs `policy`?
+    "d":  {"demo_fallback": True,  "approach": "_stand_off_step", "needs_policy": False},   # demo pose if no target, else IK
+    "IK": {"demo_fallback": False, "approach": "_stand_off_step", "needs_policy": False},   # reported target, by IK
+    "RL": {"demo_fallback": False, "approach": "_approach_rl",    "needs_policy": True},    # reported target, by RL policy
+}
+
 REPO = Path(__file__).resolve().parents[4]
 print(f"REPO: {REPO}")
 DEFAULT_URDF = REPO / "src/openarm_description/assets/robot/openarm_v1.0/urdf/example/v1.urdf"
@@ -62,7 +71,8 @@ def declare_parameters(node):
     node.declare_parameter("key_timeout_s", 0.3)              # no key msg this recent -> 'none'
     node.declare_parameter("initial_state", "zero")
     node.declare_parameter("both_mode", "torque_off")         # torque_off | free_drive_both
-    node.declare_parameter("mode", 'r')
+    node.declare_parameter("mode", "IK")                      # run mode: d | IK | RL  (see MODES)
+    node.declare_parameter("demo_wait_s", 5.0)                # mode d: wait this long in 'hold' for a target, then demo
     # joint-space waypoints (rad), joints 1..7 per arm. Defaults = ik_meshcat 'ready' pose.
     node.declare_parameter("home_right", HOME["right"])
     node.declare_parameter("home_left", HOME["left"])
