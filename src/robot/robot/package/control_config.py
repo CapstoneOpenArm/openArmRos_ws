@@ -124,7 +124,7 @@ def declare_parameters(node):
         node.declare_parameter(f"pregrasp_offset_{side}", [0.0, 0.0, 0.10])
         node.declare_parameter(f"target_offset_{side}", [0.0, 0.0, 0.0])
     node.declare_parameter("reach_step", 0.01)                # m of EE motion per tick
-    node.declare_parameter("reach_tol", 0.03)                 # m: "at target"
+    node.declare_parameter("reach_tol", 0.02)                 # m: "at target"
     node.declare_parameter("rot_tol", 0.15)                   # rad: orientation "at target"
     node.declare_parameter("gripper_close_timeout_s", 2.0)
     node.declare_parameter("policy", "")                      # optional "pkg.module:function"

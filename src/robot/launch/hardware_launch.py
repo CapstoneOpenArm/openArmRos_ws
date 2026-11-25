@@ -50,11 +50,11 @@ def generate_launch_description():
         #     name='control',
         # ),
 
-        # Node(
-        #     package='camera',
-        #     executable='realsense_viewer',
-        #     name='realsense_viewer',
-        # ),   
+        Node(
+            package='camera',
+            executable='realsense_viewer',
+            name='realsense_viewer',
+        ),   
 
         ExecuteProcess(
             cmd=[[
