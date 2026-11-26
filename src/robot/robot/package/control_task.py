@@ -79,7 +79,7 @@ class TaskStatesMixin:
         dist.y = target.y - ee_pose.y
         dist.z = target.z - ee_pose.z
         dist_value = (dist.x**2 + dist.y**2 + dist.z**2)**(0.5) 
-        # self.get_logger().info(f"distance in Vector: {dist_value}")
+        # self.get_logger().info(f"distance in Vector : {dist_value}")
         ratio = dist_value/dist_limit
         return min(1, ratio)
 
