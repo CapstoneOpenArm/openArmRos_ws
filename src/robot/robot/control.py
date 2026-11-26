@@ -126,7 +126,9 @@ class Control(IOMixin, TorqueMixin, IKMixin, ModeMixin, BasicStatesMixin, TaskSt
         if self._pose("over_table") == self._pose("home"):
             self.get_logger().warn("over_table_* equals home_*: the 'move upward' stage is a no-op. "
                                    "Set over_table_right/left to a pose clear of the table.")
-
+        for s in self.work:
+            self.set_max_joint_speed(30.0, s)
+            
         # --- ROS interfaces -------------------------------------------------------
         self.create_subscription(String, self.get_parameter("key_topic").value, self.on_key, 10)
         if self.shared:                                                    # one target feeds every working arm

@@ -34,11 +34,9 @@ source install/setup.bash
 | End Effector | Find end effector from FK relative to origin at robot base in meter | DONE | check correctness |
 | Hardware | Read/write each joint and gripper value | DONE | Check torque of motor |
 | Simulation (rViz) | Collision checking and code confirmation | Not started | Check how to use MuJoCo |
-| Grasp point node | Publish the target grasp pose per arm + target found flag (`/RL/...GraspPoseStamped`, `/camera/target_found`) | Code migrated, cannot test until the trained policy is ready | Test with trained policy |
+| Grasp point node | Publish the target grasp pose per arm + target found flag (`/grasppoint/...GraspPoseStamped`, `/camera/target_found`) | Code migrated, cannot test until the trained policy is ready | Test with trained policy |
 | Emergency key node | Receive input from keyboard (pause, free drive, home, abort) | DONE | - |
-| Control | State machine + IK, run modes `d` / `IK` / `RL` | `home` `zero` `emerge` `demo` `reach` TESTED on robot. Modes, stand-off approach and new topics tested in simulation only | Test modes on robot, `grab` |
-| Speed monitoring (later) | Map distance and `maxRobotSpeed` | Not started | - |
-
+| Control | State machine + IK, run modes `d` / `IK` / `RL` | `home` `zero` `emerge` `Totarget` `reach` TESTED on robot. + speed adjust | `grab` |
 
 ## COMMAND FOR RUNNING ALL NODES - each in terminal
 
@@ -205,16 +203,13 @@ The key node publishes the held key on `/keys` (about 20 Hz). The control node r
 | `l` (hold) | free drive, left arm |
 | `b` (hold) | both arms, **torque off** (arms go limp, support them). `-p both_mode:=free_drive_both` gives the gentler damped free drive instead |
 | `space` | emergency **pause**: control sends nothing, the hardware holds the pose. `space` again resumes the previous state |
-| `0` (while paused) | abort: go to `zero` (grippers open and arms back off first if paused after a grasp) |
+| `esc` (while paused) | abort: go to `zero` (grippers open and arms back off first if paused after a grasp) |
 | `h` (in `zero`) | go to `home` |
 
 Notes: the `d` key is no longer used, the demo is now `-p mode:=d`. If the key node loses the keyboard for 0.3 s the key counts as released (free drive stops, arm holds).
 `pynput` needs an Xorg session. Over SSH or on Wayland the key node falls back to the terminal (slower release detection, the terminal window must have focus).
 
 ### Simulation node (rViz)
-_TBD_
-
-### Speed monitoring node (later)
 _TBD_
 
 ### Control node
@@ -224,15 +219,17 @@ Code layout (put `control.py` in the `robot/` package folder, helpers in its `pa
 ```
 robot/
 ├── control.py                  node, tick() (main callback), set_state()
-└── package/
-    ├── __init__.py
-    ├── control_config.py       poses, limits, MODES table, ALL parameter defaults  <- edit values here
-    ├── control_io.py           callbacks + small helpers
-    ├── control_ik.py           Pinocchio IK
-    ├── control_modes.py        run modes d / IK / RL
-    ├── control_states.py       zero / home / hold / freedrive / grab / emerge
-    ├── control_task.py         target found / reach
-    └── control_torque.py       release free drive + torque service
+├── package/
+|   ├── __init__.py
+|   ├── control_config.py       poses, limits, MODES table, ALL parameter
+|   ├── control_io.py           callbacks + small helpers
+|   ├── control_ik.py           Pinocchio IK
+|   ├── control_modes.py        run modes d / IK / RL
+|   ├── control_states.py       zero / home / hold / freedrive / grab / emerge
+|   ├── control_task.py         target found / reach
+|   └── control_torque.py       release free drive + torque service
+└── rl_package/                 
+    ├──.....                    cloned from simulation repo
 ```
 
 `setup.py` must install the sub-folder: `packages=find_packages(exclude=['test'])` (or `[package_name, package_name + '.package']`). Entry point stays `control = robot.control:main`.
@@ -467,4 +464,5 @@ switch state
 <!-- - [ ] Moving RL: after the policy says done, should `reach` still do the IK approach and grip, or should the policy do the whole reach? -->
 
 ## Last update
-25/11/2026
+26/11/2026
+

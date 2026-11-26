@@ -127,7 +127,8 @@ class hardware(Node):
         self.declare_parameter("left_port", "")                # e.g. can1
         self.declare_parameter("control_hz", 120.0)
         self.declare_parameter("state_hz", 30.0)               # measured-pose publish rate
-        self.declare_parameter("max_joint_speed_deg", 45.0)    # slew cap per joint
+        self.declare_parameter("max_joint_speed_deg_right", 45.0)    # slew cap per joint
+        self.declare_parameter("max_joint_speed_deg_left", 45.0)    # slew cap per joint
         self.declare_parameter("hw_max_rel_deg", 0.0)          # lerobot jump cap, <=0 disables
         self.declare_parameter("vel_ff", False)
         self.declare_parameter("vel_ff_scale", 1.0)
@@ -260,7 +261,9 @@ class hardware(Node):
         dt = min(max(now - self.t_prev, 1e-3), 0.1)         # clamp first/long frames
         self.t_prev = now
 
-        max_step = np.deg2rad(self.get_parameter("max_joint_speed_deg").value) * dt
+        max_step = {}
+        max_step['right'] = np.deg2rad(self.get_parameter("max_joint_speed_deg_right").value) * dt
+        max_step['left'] = np.deg2rad(self.get_parameter("max_joint_speed_deg_left").value) * dt
         timeout = self.get_parameter("command_timeout_s").value
         use_vel = self.get_parameter("vel_ff").value
         vel_scale = self.get_parameter("vel_ff_scale").value
@@ -288,8 +291,8 @@ class hardware(Node):
             # approach-speed limiter: slew q_cmd toward the target
             dq = tgt - self.q_cmd[s]
             peak = float(np.max(np.abs(dq)))
-            if peak > max_step:
-                dq = dq * (max_step / peak)
+            if peak > max_step[s]:
+                dq = dq * (max_step[s] / peak)
             self.q_cmd[s] = self.q_cmd[s] + dq
             qdot = dq / dt
 

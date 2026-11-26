@@ -5,10 +5,83 @@ import time
 import numpy as np
 
 from .control_config import MODES
+from geometry_msgs.msg import Point
+from rclpy.parameter import Parameter
+from rcl_interfaces.srv import SetParameters
 
 
 class TaskStatesMixin:
     """The grasping task: demo, target found and reach (with its open/approach/close/check phases)."""
+
+
+    def set_max_joint_speed(self, speed_deg: float, side):
+        """
+        Change max_joint_speed_deg parameter of /hardware node.
+    
+        Args:
+            speed_deg: Maximum joint speed in degrees/second.
+        """
+        client = self.create_client(
+            SetParameters,
+            '/hardware/set_parameters'
+        )
+        if not client.wait_for_service(timeout_sec=2.0):
+            self.get_logger().error(
+                '/hardware/set_parameters service unavailable'
+            )
+            return False
+        request = SetParameters.Request()
+        request.parameters = [
+            Parameter(
+                f'max_joint_speed_deg_{side}',
+                Parameter.Type.DOUBLE,
+                speed_deg
+            ).to_parameter_msg()
+        ]
+        future = client.call_async(request)
+        # Store the future so it can be checked asynchronously
+        future.add_done_callback(
+            lambda f: self._max_joint_speed_response(f)
+        )
+        return True
+    
+    def adjustable_joint_speed(self, side, MIN = 10.0, MAX = 60.0):
+        const = self.distance_to_target(side)
+        speed = MIN + (MAX-MIN)*const
+        self.set_max_joint_speed(speed, side)
+        # self.get_logger().info(f"{side} arm speed = {speed}")
+        return True
+    
+    def _max_joint_speed_response(self, future):
+        try:
+            response = future.result()
+            if response.results[0].successful:
+                # self.get_logger().info(
+                #     f"updated successfully"
+                # )
+                T = True
+            else:
+                self.get_logger().error(
+                    f"Parameter update rejected: "
+                    f"{response.results[0].reason}"
+                )
+        except Exception as e:
+            self.get_logger().error(
+                f"Failed to update hardware parameter: {e}"
+            )
+
+    def distance_to_target(self, side, dist_limit = 0.3):
+        # get ee_pose
+        ee_pose = self.ee_pose[side].pose.position
+        target = self.target[side].pose.position
+        dist = Point()
+        dist.x = target.x - ee_pose.x
+        dist.y = target.y - ee_pose.y
+        dist.z = target.z - ee_pose.z
+        dist_value = (dist.x**2 + dist.y**2 + dist.z**2)**(0.5) 
+        # self.get_logger().info(f"distance in Vector: {dist_value}")
+        ratio = dist_value/dist_limit
+        return min(1, ratio)
 
     def start_demo(self):
         """Demo = the same approach as a perception target: turn demo_target_<side> into ordinary
@@ -57,6 +130,11 @@ class TaskStatesMixin:
                 cmd.update(c)
             all_done = all_done and bool(done)
         if cmd:
+            for s in self.work:
+                # calculate distance from ee_pose to target
+                # set max_joint_speed_deg accordingly
+                self.adjustable_joint_speed(s)
+            # self.get_logger().info(f"left ee_pose: {self.ee_pose['left'].pose.position}")
             self.send_joints(cmd)                            # ONE message, both arms
         if all_done:                                         # every engaged arm has arrived
             self._remember_stand_off()
@@ -86,9 +164,9 @@ class TaskStatesMixin:
                     for i, iq in enumerate(self.q_idx[side])}
             self.stand_goal[side] = goal
             self._set_offset_param(side, rad)
-            self.get_logger().info(f"approach: {side} target {np.round(p_goal, 3).tolist()}, stand-off "
-                                   f"{np.round(p_stand, 3).tolist()} -> joints (rad) "
-                                   f"{[round(v, 3) for v in rad]}")
+            # self.get_logger().info(f"approach: {side} target {np.round(p_goal, 3).tolist()}, stand-off "
+            #                        f"{np.round(p_stand, 3).tolist()} -> joints (rad) "
+            #                        f"{[round(v, 3) for v in rad]}")
         if self.reached(goal):
             return None, True
         return goal, False
@@ -170,7 +248,7 @@ class TaskStatesMixin:
         self.reach_phase[side], self.phase_since[side] = phase, None
         if phase in ("open", "approach"):
             self.reach_goal[side] = None                     # re-solve IK from the current pose
-        self.get_logger().info(f"reach offset target at {self.ee_pose[side].pose.position if self.ee_pose[side] else 'unknown'}: ")
+        # self.get_logger().info(f"reach offset target at {self.ee_pose[side].pose.position if self.ee_pose[side] else 'unknown'}: ")
         self.get_logger().info(f"reach: {side} -> {phase}")
 
     def check_grasp(self, side):

@@ -34,7 +34,8 @@ def generate_launch_description():
                 'arms': 'both', 
                 'right_port': 'can0', 
                 'left_port': 'can1', 
-                'max_joint_speed_deg': 30.0, 
+                'max_joint_speed_deg_right': 30.0, 
+                'max_joint_speed_deg_left': 30.0, 
                 'vel_ff': True
             }],
         ),

@@ -6,12 +6,13 @@
   <description>TODO: Package description</description>
   <maintainer email="benchi2507@gmail.com">bxnchxchi</maintainer>
   <license>TODO: License declaration</license>
-
+  
   <depend>rclpy</depend>
   <depend>sensor_msgs</depend>
   <depend>std_srvs</depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
   <!-- <exec_depend>tf_transformations</exec_depend> -->
 
   <test_depend>ament_copyright</test_depend>

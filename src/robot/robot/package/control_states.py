@@ -8,6 +8,7 @@ from .control_config import FREE_KEYS, MODES
 
 
 class BasicStatesMixin:
+
     """Housekeeping states: home, zero, hold, freedrive, grab, emerge."""
 
     def st_home(self):
@@ -23,6 +24,8 @@ class BasicStatesMixin:
         if not self.reached(home):
             self.send_joints(home)                           # publish move to home
             return
+        for s in self.work:
+            self.set_max_joint_speed(30.0, s)
         self.send_joints({"openarm_right_gripper": 0.0, "openarm_left_gripper": 0.0})
         self.set_state("hold")                               # at home -> hold, publish none
 
@@ -99,7 +102,7 @@ class BasicStatesMixin:
         # _TBD_ : lift / verify grasp / place ... For now just hold and remember it.
         for a in self.engaged:
             self.grabbed[a] = True
-        self._warn_once("grab", "state 'grab' is TBD: holding. Space then ESC sends it home.")
+        self._warn_once("grab", "state 'grab' is TBD: holding. Space sends it home.")
 
     def st_emerge(self, space_edge, esc_edge):
         if space_edge:                                       # space again: resume
