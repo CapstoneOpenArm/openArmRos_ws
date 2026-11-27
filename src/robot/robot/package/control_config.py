@@ -108,9 +108,9 @@ def declare_parameters(node):
     node.declare_parameter("target_mode", "per_arm")          # per_arm | shared
     node.declare_parameter("reach_arms", "both")              # right | left | both: arms that grasp
     node.declare_parameter("require_all", True)               # wait until EVERY working arm has a target
-    node.declare_parameter("target_found_topic", "/RL/target_found")            # ONE flag for both arms (Bool)
-    node.declare_parameter("target_pose_topic_right", "/RL/rightGraspPoseStamped")  # right arm grasp pose
-    node.declare_parameter("target_pose_topic_left", "/RL/leftGraspPoseStamped")    # left arm grasp pose
+    node.declare_parameter("target_found_topic", "/grasppoint/target_found")            # ONE flag for both arms (Bool)
+    node.declare_parameter("target_pose_topic_right", "/grasppoint/rightGraspPoseStamped")  # right arm grasp pose
+    node.declare_parameter("target_pose_topic_left", "/grasppoint/leftGraspPoseStamped")    # left arm grasp pose
     node.declare_parameter("obstacles_topic", "/camera/obstacles")
     node.declare_parameter("target_timeout_s", 0.0)           # 0 = found-flag never goes stale
     # IK / reaching
