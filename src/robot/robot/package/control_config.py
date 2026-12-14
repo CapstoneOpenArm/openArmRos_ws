@@ -78,7 +78,7 @@ def declare_parameters(node):
     node.declare_parameter("initial_state", "zero")
     node.declare_parameter("both_mode", "torque_off")         # torque_off | free_drive_both
     node.declare_parameter("mode", "IK")                      # run mode: d | IK | RL  (see MODES)
-    node.declare_parameter("demo_wait_s", 1.0)                # mode d: wait this long in 'hold' for a target, then demo
+    node.declare_parameter("demo_wait_s", 5.0)                # mode d: wait this long in 'hold' for a target, then demo
     # joint-space waypoints (rad), joints 1..7 per arm. Defaults = ik_meshcat 'ready' pose.
     node.declare_parameter("home_right", HOME["right"])
     node.declare_parameter("home_left", HOME["left"])
