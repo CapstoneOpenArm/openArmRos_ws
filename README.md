@@ -454,6 +454,9 @@ switch state
 - [X] 24/11 finish ordering DC power supply -> EIC robbing
 - [X] 24/11 check how to power -> power supply / 7.5 V DC
 - [X] 24/11 Invoice ask -> asked but not yet received
+- [X] 14/12 label motor ID 1-8 for each
+- [ ] 14/12 CAD openmini spot where to change (tolerance): minor adjustment -> alter the real one & major adjustment -> reprint
+- [ ] 14/12 assemble
 
 
 ## To Talk
@@ -464,5 +467,5 @@ switch state
 <!-- - [ ] Moving RL: after the policy says done, should `reach` still do the IK approach and grip, or should the policy do the whole reach? -->
 
 ## Last update
-26/11/2026
+14/12/2026
 
